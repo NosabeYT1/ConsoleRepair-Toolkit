@@ -12,7 +12,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 
-namespace PicoConsolas
+namespace ConsoleRepairToolkit
 {
     // Dibujo de un stick: un sector por direccion, coloreado segun cuanto se aparta del circulo ideal.
     class Esfera

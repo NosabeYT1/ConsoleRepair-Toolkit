@@ -2,7 +2,7 @@
 // si falta una traduccion se muestra el espanol, y pruebas\probar.bat avisa.
 using System.Collections.Generic;
 
-namespace PicoConsolas
+namespace ConsoleRepairToolkit
 {
     static class Idioma
     {

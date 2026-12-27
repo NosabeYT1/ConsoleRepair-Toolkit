@@ -25,7 +25,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using IOPath = System.IO.Path;
 
-namespace PicoConsolas
+namespace ConsoleRepairToolkit
 {
     class Fila
     {

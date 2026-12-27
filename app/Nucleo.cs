@@ -16,9 +16,9 @@ using System.Threading;
 using System.Xml.Linq;
 
 [assembly: AssemblyTitle("ConsoleRepair Toolkit")]
-[assembly: AssemblyVersion("1.8.1.0")]
+[assembly: AssemblyVersion("1.9.0.0")]
 
-namespace PicoConsolas
+namespace ConsoleRepairToolkit
 {
     // ------------------------------------------------------------------ Placa
     class Board

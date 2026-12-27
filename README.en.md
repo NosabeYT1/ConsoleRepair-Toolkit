@@ -8,8 +8,6 @@ Windows app to diagnose and repair consoles. It has three sections:
 - **HDMI port:** reference readings for PS5, PS4, PS3 and Xbox, and how to build an adapter to measure it.
 - **Controller tester:** tests for PlayStation and Xbox controllers, and stick calibration for DualSense and DualShock 4.
 
-It used to be called PicoConsolas. The program (`PicoConsolas.exe`) keeps that name so that auto-update keeps working.
-
 The app is available in Spanish and English. It asks for your language the first time, and you can change it with **Idioma / Language**.
 
 ![Home screen](docs/inicio-en.png)
@@ -57,7 +55,7 @@ The boards come from parts sellers and forums, not from Sony. Before soldering, 
 
 ## Usage
 
-1. Download `PicoConsolas.exe` from the [latest release](https://github.com/NosabeYT1/ConsoleRepair-Toolkit/releases), put it in its own folder and open it. There is nothing to install; it creates a `datos` folder next to it. There is also a zip with the program, the licenses and this guide.
+1. Download `ConsoleRepairToolkit.exe` from the [latest release](https://github.com/NosabeYT1/ConsoleRepair-Toolkit/releases), put it in its own folder and open it. There is nothing to install; it creates a `datos` folder next to it. There is also a zip with the program, the licenses and this guide.
    Go to **UART reader** and choose the console.
 2. Hold BOOTSEL, plug the Pico in over USB, then release. Press **Flash Pico**.
    The app downloads MicroPython 1.29.0 from micropython.org and checks its SHA-256 hash.
@@ -119,14 +117,14 @@ On the home screen, press **Controller tester** and connect the controller. You 
 
 When it opens, the app asks GitHub whether there is a new version. If there is, **New:** and its number appear at the top right of the home screen. Nothing is downloaded until you press it and accept: the app then downloads the file, checks its SHA-256 hash, replaces the `.exe` and restarts. You can also press the version number to check at any time.
 
-- If you have 1.8 or older, download the new one by hand once: those versions look for updates at the old repository address.
-- The previous version stays as `PicoConsolas.exe.anterior` until the new one opens correctly. If the new one does not open, remove `.anterior` from the name to go back.
+- It works from version 1.9. If you have an older one, download the new one by hand once and delete the old `.exe`: the program was renamed.
+- The previous version stays as `ConsoleRepairToolkit.exe.anterior` until the new one opens correctly. If the new one does not open, remove `.anterior` from the name to go back.
 
 The `.exe` is not signed, so Windows may show a warning when you open it. You can also build it yourself.
 
 ## Building
 
-Run `compilar.bat`. It uses the compiler that ships with Windows and creates `PicoConsolas.exe`.
+Run `compilar.bat`. It uses the compiler that ships with Windows and creates `ConsoleRepairToolkit.exe`.
 
 | Folder | Contents |
 |---|---|

@@ -8,7 +8,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace PicoConsolas
+namespace ConsoleRepairToolkit
 {
     // Un punto sobre la foto original: donde esta y hacia donde sale su etiqueta (en pixeles de pantalla).
     class Marca

@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 
-namespace PicoConsolas
+namespace ConsoleRepairToolkit
 {
     class Novedad
     {
@@ -27,7 +27,7 @@ namespace PicoConsolas
         const int Maximo = 50 * 1024 * 1024;
 
         public static readonly Version Actual = Corta(Assembly.GetExecutingAssembly().GetName().Version);
-        public static string Agente { get { return "PicoConsolas/" + Texto(Actual); } }
+        public static string Agente { get { return "ConsoleRepairToolkit/" + Texto(Actual); } }
 
         static Version Corta(Version v) { return new Version(v.Major, v.Minor, Math.Max(v.Build, 0)); }
         public static string Texto(Version v) { return v.Build > 0 ? v.ToString(3) : v.ToString(2); }
@@ -74,7 +74,9 @@ namespace PicoConsolas
                 throw new InvalidDataException("La descarga no coincide con la huella publicada en GitHub. No se cambió nada.");
             using (var z = new ZipArchive(new MemoryStream(zip), ZipArchiveMode.Read))
             {
-                var e = z.Entries.FirstOrDefault(x => x.Name == "PicoConsolas.exe");
+                // El unico .exe del zip, se llame como se llame: asi un cambio de nombre no corta las actualizaciones.
+                var exes = z.Entries.Where(x => x.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)).ToList();
+                var e = exes.Count == 1 ? exes[0] : null;
                 if (e == null || e.Length > Maximo) throw new InvalidDataException("La descarga no trae el programa. No se cambió nada.");
                 using (var s = e.Open())
                 using (var m = new MemoryStream()) { s.CopyTo(m); return m.ToArray(); }
@@ -93,7 +95,7 @@ namespace PicoConsolas
                 AssemblyName a;
                 try { a = AssemblyName.GetAssemblyName(nueva); }
                 catch (BadImageFormatException) { a = null; }
-                if (a == null || a.Name != "PicoConsolas" || Corta(a.Version) != n.Version)
+                if (a == null || Corta(a.Version) != n.Version)
                     throw new InvalidDataException("La descarga no trae el programa. No se cambió nada.");
                 if (File.Exists(vieja)) File.Delete(vieja);
                 File.Move(exe, vieja);

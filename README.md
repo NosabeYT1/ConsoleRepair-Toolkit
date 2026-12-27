@@ -8,8 +8,6 @@ App de Windows para diagnosticar y reparar consolas. Tiene tres secciones:
 - **Puerto HDMI:** medidas de referencia de PS5, PS4, PS3 y Xbox, y cómo armar un adaptador para medirlo.
 - **Probador de mandos:** pruebas para mandos de PlayStation y Xbox, y calibración de sticks para DualSense y DualShock 4.
 
-Antes se llamaba PicoConsolas. El programa (`PicoConsolas.exe`) conserva ese nombre para que la autoactualización siga funcionando.
-
 La app está en español e inglés. Te pregunta el idioma la primera vez y puedes cambiarlo con **Idioma / Language**.
 
 ![Pantalla de inicio](docs/inicio.png)
@@ -57,7 +55,7 @@ Las placas vienen de vendedores de repuestos y foros, no de Sony. Antes de solda
 
 ## Uso
 
-1. Descarga `PicoConsolas.exe` de la [versión más reciente](https://github.com/NosabeYT1/ConsoleRepair-Toolkit/releases), ponlo en una carpeta propia y ábrelo. No se instala; junto a él se crea una carpeta `datos`. También hay un zip con el programa, las licencias y esta guía.
+1. Descarga `ConsoleRepairToolkit.exe` de la [versión más reciente](https://github.com/NosabeYT1/ConsoleRepair-Toolkit/releases), ponlo en una carpeta propia y ábrelo. No se instala; junto a él se crea una carpeta `datos`. También hay un zip con el programa, las licencias y esta guía.
    Entra en **Lectura por UART** y elige la consola.
 2. Mantén presionado BOOTSEL, conecta la Pico por USB y suelta. Pulsa **Flashear Pico**.
    La app descarga MicroPython 1.29.0 de micropython.org y comprueba su huella SHA-256.
@@ -119,14 +117,14 @@ En el inicio, pulsa **Probador de mandos** y conecta el mando. No hace falta la 
 
 Al abrirse, la app pregunta a GitHub si hay una versión nueva. Si la hay, en el inicio, arriba a la derecha, aparece **Nueva:** con el número. No descarga nada hasta que la pulses y aceptes: entonces baja el archivo, comprueba su huella SHA-256, reemplaza el `.exe` y se reinicia. También puedes pulsar el número de versión para buscar cuando quieras.
 
-- Si tienes la 1.8 o una anterior, descarga la nueva a mano una vez: buscan las actualizaciones en la dirección antigua del repositorio.
-- La versión anterior queda como `PicoConsolas.exe.anterior` hasta que la nueva se abre bien. Si la nueva no abre, quítale `.anterior` al nombre para volver.
+- Funciona desde la versión 1.9. Si tienes una anterior, descarga la nueva a mano una vez y borra el `.exe` antiguo: el programa cambió de nombre.
+- La versión anterior queda como `ConsoleRepairToolkit.exe.anterior` hasta que la nueva se abre bien. Si la nueva no abre, quítale `.anterior` al nombre para volver.
 
 El `.exe` no está firmado, así que Windows puede mostrar una advertencia al abrirlo. También puedes compilarlo tú.
 
 ## Compilar
 
-Ejecuta `compilar.bat`. Usa el compilador que ya trae Windows y crea `PicoConsolas.exe`.
+Ejecuta `compilar.bat`. Usa el compilador que ya trae Windows y crea `ConsoleRepairToolkit.exe`.
 
 | Carpeta | Contenido |
 |---|---|

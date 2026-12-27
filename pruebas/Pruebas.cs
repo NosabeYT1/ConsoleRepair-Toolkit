@@ -10,7 +10,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
-namespace PicoConsolas
+namespace ConsoleRepairToolkit
 {
     // Imita el REPL crudo de MicroPython lo justo para probar la subida.
     class FakePico : ILink
@@ -439,7 +439,7 @@ namespace PicoConsolas
         // ---------------------------------------------------------------- actualizacion
         static string Version(string tag, byte[] zip, string extra = "", string url = null)
         {
-            return "{\"tag_name\":\"" + tag + "\",\"draft\":false,\"prerelease\":true" + extra + ",\"assets\":[{\"browser_download_url\":\"" + (url ?? Actualizador.Pagina + "/download/" + tag + "/PicoConsolas.zip")
+            return "{\"tag_name\":\"" + tag + "\",\"draft\":false,\"prerelease\":true" + extra + ",\"assets\":[{\"browser_download_url\":\"" + (url ?? Actualizador.Pagina + "/download/" + tag + "/ConsoleRepairToolkit.zip")
                 + "\",\"digest\":\"sha256:" + Uf2.Sha(zip).ToLowerInvariant() + "\"}]}";
         }
 
@@ -476,22 +476,23 @@ namespace PicoConsolas
         static void Versiones(string dir)
         {
             var d = Aparte(dir); var exe = Path.Combine(d, "Mi app.exe");
-            var ya = new Version(1, 7, 0); var bueno = Programa("PicoConsolas", "1.10.0.0", d); var zip = Zip("carpeta/PicoConsolas.exe", bueno);
+            var ya = new Version(1, 7, 0); var bueno = Programa("ConsoleRepairToolkit", "1.10.0.0", d); var zip = Zip("carpeta/ConsoleRepairToolkit.exe", bueno);
             Func<string, Novedad> elegir = j => Actualizador.Elegir("[" + j + "]", ya);
             var n = elegir(Version("v1.8.0-beta", zip) + "," + Version("v1.10.0-beta", zip) + "," + Version("v1.9.0", zip));
             Check(n != null && n.Version == new Version(1, 10, 0) && Actualizador.Texto(n.Version) == "1.10" && Actualizador.Texto(new Version(1, 6, 1)) == "1.6.1", "elige la version mas alta (1.10 > 1.9)");
             Check(elegir(Version("v1.7.0-beta", zip) + "," + Version("v1.6.0-beta", zip)) == null && elegir("") == null, "no ofrece la misma ni una anterior");
-            Check(elegir(Version("v1.9.0", zip).Replace("\"draft\":false", "\"draft\":true")) == null && elegir(Version("v1.9.0", zip, "", "https://example.com/PicoConsolas.zip")) == null
+            Check(elegir(Version("v1.9.0", zip).Replace("\"draft\":false", "\"draft\":true")) == null && elegir(Version("v1.9.0", zip, "", "https://example.com/ConsoleRepairToolkit.zip")) == null
                 && elegir(Version("v1.9.0", zip).Replace("sha256:", "md5:")) == null && elegir(Version("prueba", zip)) == null, "ignora borradores, otros sitios y archivos sin huella");
-            Check(new[] { "PicoConsolas", "ConsoleRepair-Toolkit", "Otro.nombre" }.All(r => elegir(Version("v1.9.0", zip, "", "https://github.com/NosabeYT1/" + r + "/releases/download/v1.9.0/a.zip")) != null)
+            Check(new[] { "ConsoleRepair-Toolkit", "Otro.nombre" }.All(r => elegir(Version("v1.9.0", zip, "", "https://github.com/NosabeYT1/" + r + "/releases/download/v1.9.0/a.zip")) != null)
                 && new[] { "https://github.com/otra/ConsoleRepair-Toolkit/releases/download/v1.9.0/a.zip", "https://github.com/NosabeYT1/a/b/releases/download/v1.9.0/a.zip", "https://github.com.example.com/NosabeYT1/a/releases/download/v1.9.0/a.zip", "http://github.com/NosabeYT1/a/releases/download/v1.9.0/a.zip" }.All(u => elegir(Version("v1.9.0", zip, "", u)) == null), "sigue funcionando si el repositorio cambia de nombre, pero no de cuenta");
             Check(Throws(() => Actualizador.Elegir("<html>", ya)) && Throws(() => Actualizador.Elegir("{\"message\":\"limite\"}", ya)), "respuesta rara de GitHub");
 
             var viejo = Encoding.ASCII.GetBytes("viejo"); File.WriteAllBytes(exe, viejo);
             var malo = (byte[])zip.Clone(); malo[malo.Length / 2] ^= 1;
             Check(Throws(() => Actualizador.Extraer(malo, n)), "rechaza una descarga alterada");
-            var sin = Zip("otro.exe", bueno); Check(Throws(() => Actualizador.Extraer(sin, new Novedad { Version = n.Version, Huella = Uf2.Sha(sin) })), "rechaza un zip sin el programa");
-            foreach (var p in new[] { Encoding.ASCII.GetBytes("no es un programa"), Programa("Otro", "1.10.0.0", d), Programa("PicoConsolas", "1.6.0.0", d) })
+            var sin = Zip("leeme.txt", bueno); Check(Throws(() => Actualizador.Extraer(sin, new Novedad { Version = n.Version, Huella = Uf2.Sha(sin) })), "rechaza un zip sin el programa");
+            var otro = Zip("Otro nombre.exe", bueno); Check(Actualizador.Extraer(otro, new Novedad { Version = n.Version, Huella = Uf2.Sha(otro) }).SequenceEqual(bueno), "el programa puede cambiar de nombre");
+            foreach (var p in new[] { Encoding.ASCII.GetBytes("no es un programa"), Programa("Otro", "1.9.0.0", d), Programa("ConsoleRepairToolkit", "1.6.0.0", d) })
                 Check(Throws(() => Actualizador.Instalar(p, n, exe)) && File.ReadAllBytes(exe).SequenceEqual(viejo) && Directory.GetFiles(d).Length == 1, "no instala otra cosa ni otra version");
             Check(Actualizador.Extraer(zip, n).SequenceEqual(bueno), "saca el programa del zip");
             Actualizador.Instalar(bueno, n, exe);
@@ -503,8 +504,8 @@ namespace PicoConsolas
 
         static void VentanaVersion(string dir)
         {
-            var d = Aparte(dir); var exe = Path.Combine(d, "PicoConsolas.exe"); var viejo = Encoding.ASCII.GetBytes("viejo");
-            var programa = Programa("PicoConsolas", "9.8.0.0", d); var zip = Zip("PicoConsolas.exe", programa);
+            var d = Aparte(dir); var exe = Path.Combine(d, "ConsoleRepairToolkit.exe"); var viejo = Encoding.ASCII.GetBytes("viejo");
+            var programa = Programa("ConsoleRepairToolkit", "9.8.0.0", d); var zip = Zip("ConsoleRepairToolkit.exe", programa);
             foreach (var ingles in new[] { false, true })
             {
                 string l = ingles ? "en-" : "", lista = "[]"; bool sinRed = false, corte = false, noAbre = false, cerrada = false; var pedidos = new List<string>(); string lanzado = null;
@@ -717,8 +718,8 @@ namespace PicoConsolas
             Foto(v, Path.Combine(dir, "ps5-datos.png"));
             using (var w = new System.Net.WebClient { Encoding = Encoding.UTF8 })
             {
-                w.Headers["User-Agent"] = "PicoConsolas/1.7"; var x = w.DownloadString(ErrorDb.XboxUrl);
-                w.Headers["User-Agent"] = "PicoConsolas/1.7"; var p = w.DownloadString(ErrorDb.Ps5Url);
+                w.Headers["User-Agent"] = "ConsoleRepairToolkit/1.7"; var x = w.DownloadString(ErrorDb.XboxUrl);
+                w.Headers["User-Agent"] = "ConsoleRepairToolkit/1.7"; var p = w.DownloadString(ErrorDb.Ps5Url);
                 v.Db.LoadXbox(x); v.Db.LoadPs5(p);
             }
             Console.WriteLine("listas reales: PS5 " + v.Db.Ps5Count + ", Xbox " + v.Db.XboxCount);
