@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -51,6 +52,53 @@ namespace PicoConsolas
             var ren = Regex.Match(c, "rename\\('tmp.new','(.+?)'\\)");
             if (ren.Success) Files[ren.Groups[1].Value] = tmp.ToArray();
             Out("OK" + stdout + "\x04\x04>");
+        }
+    }
+
+    class MandoSimulado : Mando
+    {
+        public SonyFalso Falso;
+        public bool Ds5 = true, Cerrado, Edge;
+        public MandoSimulado(string n, bool sony) { Nombre = n; Sony = sony; Usb = true; }
+        public void Pon(EstadoMando e, long ms) { Llego(e, ms); }
+        public void Desconectar() { Perdido = true; }
+        public override ICanalHid Canal { get { return Falso; } }
+        public override bool DualSense { get { return Ds5; } }
+        public override bool PuedeVibrar { get { return true; } }
+        public override Tecla Tiene { get { return Edge ? (Tecla)0x7FFFFF : Sony ? (Tecla)0x7FFFF : (Tecla)0xFFFF; } }
+        public override void Dispose() { Cerrado = true; }
+    }
+
+    // Contesta como un mando de Sony original y anota cada orden recibida.
+    class SonyFalso : ICanalHid
+    {
+        public bool Ds5, Clon, Abierta, Rechaza, SeReinicio, FallaAlAbrir;
+        public string Fecha = "Jun 19 2023";
+        public byte[] Ajuste = Enumerable.Range(1, 24).Select(x => (byte)x).ToArray();
+        public readonly List<string> Ordenes = new List<string>();
+        byte[] ultima = new byte[8];
+        public void Escribir(byte id, params byte[] d)
+        {
+            Ordenes.Add(id.ToString("X2") + ":" + BitConverter.ToString(d).Replace("-", ""));
+            if (id == 0x80 || id == 0x82 || id == 0x90) ultima = d;
+            if (Ds5 && id == 0x80 && d[0] == 3 && d[1] < 3) Abierta = d[1] == 2;
+            if (!Ds5 && id == 0xA0 && d[0] == 10) Abierta = d[1] == 2;
+            if (Ds5 && id == 0x80 && d[0] == 12 && d[1] == 1) Ajuste = d.Skip(2).ToArray();
+            if (FallaAlAbrir && Abierta) throw new IOException("corte");
+            if ((id == 0x80 && d[0] == 1) || (id == 0xA0 && d[0] == 4)) SeReinicio = true;
+        }
+        public byte[] Leer(byte id)
+        {
+            var r = new byte[64]; r[0] = id;
+            if (Clon && id != 0x20 && id != 0xA3) throw new IOException("clon");
+            byte paso = ultima[0], que = ultima.Length > 2 ? ultima[2] : (byte)0, estado = (byte)(Rechaza ? 9 : paso == 2 ? 2 : 1);
+            if (id == 0x20) Encoding.ASCII.GetBytes(Fecha).CopyTo(r, 1);
+            if (id == 0x81 && Ds5 && ultima[0] == 12) { r[1] = 12; r[2] = 2; r[3] = 2; Ajuste.CopyTo(r, 4); }
+            if (id == 0x81 && Ds5 && ultima[0] == 3) { r[1] = 3; r[2] = 3; r[3] = 2; r[4] = (byte)(Abierta ? 0 : 1); }
+            if (id == 0x83 || id == 0x91) { r[1] = 1; r[2] = que; r[3] = estado; }
+            if (id == 0x92) { r[1] = 1; r[2] = que; r[3] = (byte)(paso == 2 ? 1 : 0xFF); }
+            if (id == 0x11) r[1] = (byte)(Abierta ? 0 : 1);
+            return r;
         }
     }
 
@@ -188,7 +236,7 @@ namespace PicoConsolas
         // Cada texto que el codigo pide traducir debe estar en Idioma.cs.
         static void Traducciones()
         {
-            foreach (var f in new[] { "Ventana.cs", "Nucleo.cs", "Hdmi.cs" })
+            foreach (var f in new[] { "Ventana.cs", "Nucleo.cs", "Hdmi.cs", "VistaMando.cs" })
                 foreach (Match m in Regex.Matches(File.ReadAllText(Path.Combine("app", f)), "\\bT\\(\"((?:[^\"\\\\]|\\\\.)*)\"\\)"))
                 {
                     var t = Regex.Unescape(m.Groups[1].Value);
@@ -196,6 +244,10 @@ namespace PicoConsolas
                 }
             foreach (var p in Placa.Todas.Concat(Placa.Todas.Where(x => x.Respaldo != null).Select(x => x.Respaldo)))
                 if (!Idioma.Tiene(p.Nota) || (p.Modelos != null && !p.Modelos.StartsWith("CFI-") && !Idioma.Tiene(p.Modelos))) throw new Exception("FALLA: nota sin traducir: " + p.Nota);
+            foreach (Match m in Regex.Matches(File.ReadAllText("app\\Mando.cs"), "(?:CalibracionException\\(|Copia = )\"([^\"]+)\""))
+                if (!Idioma.Tiene(m.Groups[1].Value)) throw new Exception("FALLA: sin traducir en Mando.cs: " + m.Groups[1].Value);
+            foreach (Match m in Regex.Matches(File.ReadAllText("app\\Actualizador.cs"), "InvalidDataException\\(\"([^\"]+ [^\"]+)\""))
+                if (!Idioma.Tiene(m.Groups[1].Value)) throw new Exception("FALLA: sin traducir en Actualizador.cs: " + m.Groups[1].Value);
             foreach (var t in ConsolaHdmi.Todas.Select(x => x.Nota).Concat(Enumerable.Range(1, 19).Select(PinHdmi.Funcion)))
                 if (!Idioma.Tiene(t)) throw new Exception("FALLA: texto de HDMI sin traducir: " + t);
             Console.WriteLine("ok  textos traducidos");
@@ -283,12 +335,293 @@ namespace PicoConsolas
                 ((System.Windows.Controls.RadioButton)consolas[0]).IsChecked = true;
                 v.Hdmi.ElegirPin(15);
                 v.Win.Width = v.Win.MinWidth; v.Win.Height = v.Win.MinHeight;
+                Check(((UIElement)v.Win.FindName("hdmiAlerta")).IsVisible, "alerta roja en las medidas");
                 Foto(v, Path.Combine(dir, l + "hdmi-minimo.png")); if (ingles) SinEspanol(v, "HDMI medidas");
                 Boton(v, "hdmiVista"); Foto(v, Path.Combine(dir, l + "hdmi-adaptador.png")); if (ingles) SinEspanol(v, "HDMI adaptador");
+                Check(((UIElement)v.Win.FindName("hdmiAlerta")).IsVisible, "alerta roja en el adaptador");
                 Check(Visible(v, "hdmiAdaptador") && !Visible(v, "hdmiMedidas"), "diagrama del adaptador");
                 v.Win.Close();
             }
             Check(Idioma.Faltan.All(t => !Regex.IsMatch(t, "HDMI|pin|tester")), "HDMI sin textos por traducir");
+            Idioma.Ingles = false;
+            File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "datos", "idioma.txt"), "es");
+        }
+
+        static void LecturaMandos()
+        {
+            EstadoMando e;
+            var d = new byte[64]; d[0] = 1; d[1] = 255; d[2] = 0; d[3] = 128; d[4] = 128; d[5] = 255; d[6] = 51; d[8] = 0x28; d[9] = 0x41; d[10] = 0x05; d[53] = 0x17;
+            Check(MandoSony.Interpretar(d, true, true, out e) && e.LX == 1 && e.LY == -1 && Math.Abs(e.RX) < 0.01 && e.L2 == 1 && Math.Abs(e.R2 - 0.2) < 0.001 && e.Bateria == 75
+                && e.Botones == (Tecla.Sur | Tecla.L1 | Tecla.L3 | Tecla.Inicio | Tecla.Mudo), "lee DualSense por USB");
+            var bt = new byte[78]; bt[0] = 0x31; Array.Copy(d, 1, bt, 2, 60); EstadoMando b;
+            Check(MandoSony.Interpretar(bt, true, false, out b) && b.Equals(e), "lee DualSense por Bluetooth");
+            d = new byte[64]; d[0] = 1; d[1] = d[2] = d[3] = d[4] = 128; d[5] = 0x11; d[6] = 0x28; d[7] = 0x02; d[8] = 255; d[9] = 51; d[30] = 0x1B;
+            Check(MandoSony.Interpretar(d, false, true, out e) && e.L2 == 1 && Math.Abs(e.R2 - 0.2) < 0.001 && e.Bateria == 100
+                && e.Botones == (Tecla.Arriba | Tecla.Derecha | Tecla.Oeste | Tecla.R2 | Tecla.Menu2 | Tecla.Tactil), "lee DualShock 4 por USB");
+            bt = new byte[78]; bt[0] = 0x11; Array.Copy(d, 1, bt, 3, 60);
+            Check(MandoSony.Interpretar(bt, false, false, out b) && b.Equals(e), "lee DualShock 4 por Bluetooth");
+            Check(!MandoSony.Interpretar(new byte[64], true, true, out e) && !MandoSony.Interpretar(new byte[3], true, true, out e), "ignora datos desconocidos");
+            var x = MandoXbox.Interpretar(0x1000 | 0x0100 | 0x0010 | 0x0001, 255, 0, -32768, 32767, 0, 0);
+            Check(x.LX == -1 && x.LY == -1 && x.L2 == 1 && x.Botones == (Tecla.Sur | Tecla.L1 | Tecla.Menu2 | Tecla.Arriba | Tecla.L2), "lee mando de Xbox");
+
+            var p = new Palanca();
+            Girar((a, c) => p.Mover(a, c, 0), 1, 0); Check(p.Completo && p.Error < 0.01 && p.LadosCortos().Count == 0, "circulo perfecto: 0 % de error");
+            p.Reiniciar(); Girar((a, c) => p.Mover(a, c, 0), 0.9, 0); Check(Math.Abs(p.Error - 10) < 0.01, "circulo al 90 %: 10 % de error");
+            p.Reiniciar(); Girar((a, c) => p.Mover(Math.Max(a, -0.8), c, 0), 1, 0); Check(p.LadosCortos().SequenceEqual(new[] { 2 }), "detecta que no llega a la izquierda");
+            p.Reiniciar(); p.Mover(0.1, 0, 0); p.Mover(0.1, 0, 300); Check(!p.Medido, "no mide el centro antes de tiempo");
+            p.Mover(0.1, 0, 700); Check(Math.Abs(p.Centro - 0.1) < 0.001 && VistaMando.JuzgarCentro(p.Centro) == 1 && VistaMando.JuzgarCentro(0.03) == 0 && VistaMando.JuzgarCentro(0.3) == 2, "mide el centro con el stick suelto");
+            p.Mover(1, 0, 800); p.Mover(1, 0, 3000); Check(Math.Abs(p.Centro - 0.1) < 0.001, "un stick apretado no cuenta como centro");
+            p.Reiniciar(); for (int i = 0; i < 400; i++) p.Mover(0.02 + (i % 2 == 0 ? 0.01 : -0.01), 0, i * 4);
+            Check(p.Medido && Math.Abs(p.Ruido - 0.02) < 1e-9 && Math.Abs(p.Sigma - 0.01) < 1e-4 && Math.Abs(p.ReposoX - 0.02) < 5e-4 && p.ZonaMuerta == 4, "mide ruido, desviacion y zona muerta en reposo");
+            for (int i = 0; i < 60; i++) p.Mover(0.02 + i * 0.016, 0, 1600 + i * 4);
+            Check(Math.Abs(p.Ruido - 0.02) < 1e-9, "empezar a mover el stick no cuenta como ruido");
+            p.Reiniciar(); for (int i = 0; i < 1000; i++) p.Mover(-0.3 + i * 0.0006, 0, i * 4); Check(!p.Medido, "moverlo despacio por el centro no es reposo");
+            Check(Math.Abs(p.Izquierda - 0.3) < 1e-9 && Math.Abs(p.Derecha - 0.2994) < 1e-6, "guarda el alcance de cada lado");
+            Check(Esfera.Tono(0.8).B < Esfera.Tono(1).B && Esfera.Tono(1.2).B == Esfera.Tono(1).B && Esfera.Tono(1.2).R > Esfera.Tono(1).R, "ambar si no llega, violeta si se pasa");
+            p.Reiniciar(); for (int i = 0; i < 2000; i++) p.Mover(0.02 + (i > 900 && i < 960 ? 0.1 * Math.Sin((i - 900) * Math.PI / 60) : 0), 0, i * 4);
+            Check(p.Ruido < 0.01 && p.Quieto, "un roce de la mano no cuenta como ruido del stick");
+            for (int i = 0; i < 300; i++) p.Mover(0.02 + (i % 2) * 0.03, 0, 8000 + i * 4); bool alto = p.Ruido > 0.029; for (int i = 0; i < 300; i++) p.Mover(0.02 + (i % 2) * 0.01, 0, 9200 + i * 4);
+            Check(alto && Math.Abs(p.Ruido - 0.01) < 1e-9 && Math.Abs(p.Sigma - 0.005) < 1e-4, "el ruido es el actual: sube y vuelve a bajar");
+            for (int i = 0; i < 250; i++) p.Mover(0.02 + i * 0.001, 0, 10400 + i * 4); Check(!p.Quieto, "sabe cuando el stick se esta moviendo");
+            var hz = new MandoSimulado("x", true); for (int i = 0; i <= 500; i++) hz.Pon(new EstadoMando(), i * 4); hz.Pon(new EstadoMando(), 2030);
+            Check(hz.PorSegundo == 250 && hz.Pausa == 30, "cuenta lecturas por segundo y la pausa mayor");
+            Check(Hid.Rutas().Count > 0, "Windows entrega la lista de dispositivos HID"); Mandos.Buscar();
+        }
+
+        static void Girar(Action<double, double> f, double r, double fase) { for (int i = 0; i < 480; i++) { double a = fase + i * Math.PI / 240; f(r * Math.Cos(a), r * Math.Sin(a)); } }
+
+        static void Calibraciones()
+        {
+            foreach (var ds5 in new[] { true, false })
+            {
+                string n = ds5 ? " DualSense" : " DualShock 4";
+                var f = new SonyFalso { Ds5 = ds5 };
+                var c = new Calibrador(f, ds5) { Pausa = 0 };
+                c.Preparar(); f.Ordenes.Clear();
+                c.CentroEmpezar(); for (int i = 0; i < 4; i++) c.CentroMuestra(); c.CentroTerminar(); c.RecorridoEmpezar(); c.RecorridoTerminar();
+                string id = ds5 ? "82:" : "90:", m = id + "030101 ";
+                Check(string.Join(" ", f.Ordenes) == id + "010101 " + m + m + m + m + id + "020101 " + id + "010102 " + id + "020102", "ordenes de calibracion" + n);
+                f.Ordenes.Clear(); c.Guardar();
+                Check(string.Join(" ", f.Ordenes) == (ds5 ? "80:03026532400C 80:0301 80:0303" : "A0:0A023E717F89 A0:0A0100 08:FF000C") && !f.Abierta, "guarda y vuelve a proteger" + n);
+                f.Ordenes.Clear(); f.FallaAlAbrir = true; Check(Throws(c.Guardar) && !f.Abierta, "si el guardado falla, no deja la memoria abierta" + n); f.FallaAlAbrir = false;
+                f.Rechaza = true; Check(Throws(c.CentroEmpezar), "avisa si el mando rechaza" + n);
+                f.Ordenes.Clear(); c.Descartar(); Check(f.SeReinicio && f.Ordenes.Single() == (ds5 ? "80:0101" : "A0:040100"), "descarta reiniciando" + n);
+
+                f = new SonyFalso { Ds5 = ds5, Clon = true }; c = new Calibrador(f, ds5) { Pausa = 0 };
+                Check(Throws(c.Preparar) && !c.Listo && !f.Ordenes.Any(o => o.StartsWith("82") || o.StartsWith("90") || o.StartsWith("A0")), "no calibra un clon" + n);
+                f = new SonyFalso { Ds5 = ds5, Abierta = true }; c = new Calibrador(f, ds5) { Pausa = 0 };
+                c.Preparar(); Check(!f.Abierta, "protege la memoria antes de empezar" + n);
+            }
+            var g = new SonyFalso { Ds5 = true }; var antes = g.Ajuste; var k = new Calibrador(g, true) { Pausa = 0 };
+            k.Preparar(); g.Ajuste = new byte[24]; k.Deshacer(); Check(g.Ajuste.SequenceEqual(antes), "deshacer devuelve los valores del DualSense");
+            Check(Throws(new Calibrador(new SonyFalso { Ds5 = true, Fecha = "Jul  4 2021" }, true) { Pausa = 0 }.Preparar) && Throws(new Calibrador(new SonyFalso { Ds5 = true, Fecha = "Jan 29 2099" }, true) { Pausa = 0 }.Preparar), "rechaza programa antiguo o fecha imposible");
+        }
+
+        // ---------------------------------------------------------------- actualizacion
+        static string Version(string tag, byte[] zip, string extra = "", string url = null)
+        {
+            return "{\"tag_name\":\"" + tag + "\",\"draft\":false,\"prerelease\":true" + extra + ",\"assets\":[{\"browser_download_url\":\"" + (url ?? Actualizador.Pagina + "/download/" + tag + "/PicoConsolas.zip")
+                + "\",\"digest\":\"sha256:" + Uf2.Sha(zip).ToLowerInvariant() + "\"}]}";
+        }
+
+        static byte[] Zip(string nombre, byte[] datos)
+        {
+            using (var m = new MemoryStream())
+            {
+                using (var z = new System.IO.Compression.ZipArchive(m, System.IO.Compression.ZipArchiveMode.Create, true))
+                {
+                    using (var s = z.CreateEntry("README.md").Open()) s.WriteByte(65);
+                    using (var s = z.CreateEntry(nombre).Open()) s.Write(datos, 0, datos.Length);
+                }
+                return m.ToArray();
+            }
+        }
+
+        static byte[] Programa(string nombre, string version, string dir)
+        {
+            var f = nombre + "-" + version + ".exe";
+            var a = AppDomain.CurrentDomain.DefineDynamicAssembly(new System.Reflection.AssemblyName(nombre) { Version = new Version(version) }, System.Reflection.Emit.AssemblyBuilderAccess.Save, dir);
+            a.Save(f);
+            var b = File.ReadAllBytes(Path.Combine(dir, f)); File.Delete(Path.Combine(dir, f));
+            return b;
+        }
+
+        static string Aparte(string dir)
+        {
+            var d = Path.Combine(dir, "actualizar");
+            if (Directory.Exists(d)) Directory.Delete(d, true);
+            Directory.CreateDirectory(d);
+            return d;
+        }
+
+        static void Versiones(string dir)
+        {
+            var d = Aparte(dir); var exe = Path.Combine(d, "Mi app.exe");
+            var ya = new Version(1, 7, 0); var bueno = Programa("PicoConsolas", "1.10.0.0", d); var zip = Zip("carpeta/PicoConsolas.exe", bueno);
+            Func<string, Novedad> elegir = j => Actualizador.Elegir("[" + j + "]", ya);
+            var n = elegir(Version("v1.8.0-beta", zip) + "," + Version("v1.10.0-beta", zip) + "," + Version("v1.9.0", zip));
+            Check(n != null && n.Version == new Version(1, 10, 0) && Actualizador.Texto(n.Version) == "1.10" && Actualizador.Texto(new Version(1, 6, 1)) == "1.6.1", "elige la version mas alta (1.10 > 1.9)");
+            Check(elegir(Version("v1.7.0-beta", zip) + "," + Version("v1.6.0-beta", zip)) == null && elegir("") == null, "no ofrece la misma ni una anterior");
+            Check(elegir(Version("v1.9.0", zip).Replace("\"draft\":false", "\"draft\":true")) == null && elegir(Version("v1.9.0", zip, "", "https://example.com/PicoConsolas.zip")) == null
+                && elegir(Version("v1.9.0", zip).Replace("sha256:", "md5:")) == null && elegir(Version("prueba", zip)) == null, "ignora borradores, otros sitios y archivos sin huella");
+            Check(Throws(() => Actualizador.Elegir("<html>", ya)) && Throws(() => Actualizador.Elegir("{\"message\":\"limite\"}", ya)), "respuesta rara de GitHub");
+
+            var viejo = Encoding.ASCII.GetBytes("viejo"); File.WriteAllBytes(exe, viejo);
+            var malo = (byte[])zip.Clone(); malo[malo.Length / 2] ^= 1;
+            Check(Throws(() => Actualizador.Extraer(malo, n)), "rechaza una descarga alterada");
+            var sin = Zip("otro.exe", bueno); Check(Throws(() => Actualizador.Extraer(sin, new Novedad { Version = n.Version, Huella = Uf2.Sha(sin) })), "rechaza un zip sin el programa");
+            foreach (var p in new[] { Encoding.ASCII.GetBytes("no es un programa"), Programa("Otro", "1.10.0.0", d), Programa("PicoConsolas", "1.6.0.0", d) })
+                Check(Throws(() => Actualizador.Instalar(p, n, exe)) && File.ReadAllBytes(exe).SequenceEqual(viejo) && Directory.GetFiles(d).Length == 1, "no instala otra cosa ni otra version");
+            Check(Actualizador.Extraer(zip, n).SequenceEqual(bueno), "saca el programa del zip");
+            Actualizador.Instalar(bueno, n, exe);
+            Check(File.ReadAllBytes(exe).SequenceEqual(bueno) && File.ReadAllBytes(exe + ".anterior").SequenceEqual(viejo), "instala y conserva la anterior");
+            Actualizador.Revertir(exe); Check(File.ReadAllBytes(exe).SequenceEqual(viejo) && Directory.GetFiles(d).Length == 1, "puede volver a la anterior");
+            using (File.Open(exe, FileMode.Open, FileAccess.Read, FileShare.None)) Check(Throws(() => Actualizador.Instalar(bueno, n, exe)), "avisa si no puede reemplazarlo");
+            Check(File.ReadAllBytes(exe).SequenceEqual(viejo) && Directory.GetFiles(d).Length == 1, "y deja todo como estaba");
+        }
+
+        static void VentanaVersion(string dir)
+        {
+            var d = Aparte(dir); var exe = Path.Combine(d, "PicoConsolas.exe"); var viejo = Encoding.ASCII.GetBytes("viejo");
+            var programa = Programa("PicoConsolas", "9.8.0.0", d); var zip = Zip("PicoConsolas.exe", programa);
+            foreach (var ingles in new[] { false, true })
+            {
+                string l = ingles ? "en-" : "", lista = "[]"; bool sinRed = false, corte = false, noAbre = false, cerrada = false; var pedidos = new List<string>(); string lanzado = null;
+                File.WriteAllBytes(exe, viejo); File.Delete(exe + ".anterior");
+                var v = new Ventana { Animar = false, Programa = exe };
+                v.Red = async u =>
+                {
+                    pedidos.Add(u); await Task.Yield();
+                    if (sinRed || (corte && u != Actualizador.Lista)) throw new System.Net.WebException("sin red");
+                    return u == Actualizador.Lista ? Encoding.UTF8.GetBytes(lista) : zip;
+                };
+                v.Lanzar = x => { if (noAbre) throw new System.ComponentModel.Win32Exception(5); lanzado = x; };
+                v.Win.Closed += (s, e) => cerrada = true;
+                v.Win.Show(); Boton(v, ingles ? "idiomaEn" : "idiomaEs"); v.Win.Width = v.Win.MinWidth; v.Win.Height = v.Win.MinHeight; Turno(v);
+                var boton = (System.Windows.Controls.Button)v.Win.FindName("version");
+                Check((string)boton.Content == "v" + Actualizador.Texto(Actualizador.Actual), "muestra la version");
+                Boton(v, "version"); EsperarAviso(v, Idioma.T("Ya tienes la última versión"), "sin version nueva"); if (ingles) SinEspanol(v, "sin version nueva"); Boton(v, "avisoSi"); Turno(v);
+                sinRed = true; Boton(v, "version"); EsperarAviso(v, Idioma.T("No se pudo buscar"), "sin internet lo dice"); if (ingles) SinEspanol(v, "sin internet"); Boton(v, "avisoSi"); Turno(v);
+                v.BuscarVersion(false); Turno(v); Turno(v); Check(!Visible(v, "velo"), "al abrir sin internet no molesta"); sinRed = false;
+
+                lista = "[" + Version("v9.8.0-beta", zip) + "]"; pedidos.Clear(); v.BuscarVersion(false);
+                EsperarQue(v, () => ((string)boton.Content).Contains("9.8"), "al abrir marca la version nueva"); Check(!Visible(v, "velo") && pedidos.Count == 1, "pero no descarga nada sola");
+                Foto(v, Path.Combine(dir, l + "version.png")); if (ingles) SinEspanol(v, "boton de version");
+                Boton(v, "version"); EsperarAviso(v, Idioma.T("Versión nueva: ") + "9.8", "pregunta antes de actualizar"); Foto(v, Path.Combine(dir, l + "version-aviso.png")); if (ingles) SinEspanol(v, "aviso de version");
+                Boton(v, "avisoNo"); Turno(v); Check(pedidos.Count == 1 && File.ReadAllBytes(exe).SequenceEqual(viejo), "si dice que no, no hace nada");
+                corte = true; Boton(v, "version"); EsperarAviso(v, Idioma.T("Versión nueva: ") + "9.8", "otra vez"); Boton(v, "avisoSi"); EsperarAviso(v, Idioma.T("No se pudo actualizar"), "descarga cortada"); if (ingles) SinEspanol(v, "descarga cortada");
+                Boton(v, "avisoNo"); Turno(v); Check(File.ReadAllBytes(exe).SequenceEqual(viejo) && !cerrada, "sigue la anterior"); corte = false;
+                noAbre = true; Boton(v, "version"); EsperarAviso(v, Idioma.T("Versión nueva: ") + "9.8", "otra vez"); Boton(v, "avisoSi"); EsperarAviso(v, Idioma.T("No se pudo actualizar"), "Windows no la abre"); Boton(v, "avisoNo"); Turno(v);
+                Check(File.ReadAllBytes(exe).SequenceEqual(viejo) && !cerrada, "vuelve la anterior"); noAbre = false;
+                Boton(v, "version"); EsperarAviso(v, Idioma.T("Versión nueva: ") + "9.8", "acepta"); Boton(v, "avisoSi"); EsperarQue(v, () => cerrada, "se cierra para reiniciar");
+                Check(lanzado == exe && File.ReadAllBytes(exe).SequenceEqual(programa) && File.Exists(exe + ".anterior"), "abre la version nueva");
+            }
+            Check(Task.Run(() => Actualizador.Limpiar(exe)).Wait(5000) && !File.Exists(exe + ".anterior"), "la nueva borra el respaldo");
+            Idioma.Ingles = false;
+            File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "datos", "idioma.txt"), "es");
+        }
+
+        static string Texto(Ventana v, string n) { return ((System.Windows.Controls.TextBlock)v.Win.FindName(n)).Text; }
+        static bool Activo(Ventana v, string n) { var b = (System.Windows.Controls.Button)v.Win.FindName(n); return b.IsVisible && b.IsEnabled; }
+        static void EsperarQue(Ventana v, Func<bool> listo, string que)
+        {
+            var fin = DateTime.UtcNow.AddSeconds(6);
+            while (!listo() && DateTime.UtcNow < fin) Turno(v);
+            Check(listo(), que);
+        }
+
+        static void VentanaMandos(string dir)
+        {
+            foreach (var ingles in new[] { false, true })
+            {
+                string l = ingles ? "en-" : "";
+                var v = new Ventana { Animar = false };
+                v.Win.Show(); Boton(v, ingles ? "idiomaEn" : "idiomaEs");
+                var conectados = new List<InfoMando>();
+                v.Probador.Buscar = () => { lock (conectados) return conectados.ToList(); };
+                v.Probador.Pausa = 0;
+                v.Win.Width = v.Win.MinWidth; v.Win.Height = v.Win.MinHeight;
+                Boton(v, "mandos"); Turno(v);
+                Check(v.Probador.Abierta && Visible(v, "mandoVacio") && !Visible(v, "mandoCuerpo"), "sin mandos pide conectar uno");
+                Foto(v, Path.Combine(dir, l + "mando-vacio.png")); if (ingles) SinEspanol(v, "mandos sin conectar");
+
+                var falso = new SonyFalso { Ds5 = true };
+                var ds = new MandoSimulado("DualSense", true) { Falso = falso }; var xb = new MandoSimulado("Xbox 1", false);
+                lock (conectados) { conectados.Add(new InfoMando { Id = "a", Nombre = "DualSense", Abrir = () => ds }); conectados.Add(new InfoMando { Id = "b", Nombre = "Xbox 1", Abrir = () => xb }); }
+                EsperarQue(v, () => Visible(v, "mandoCuerpo"), "detecta el mando al conectarlo");
+                ds.Pon(new EstadoMando { LX = 0.02, RX = 0.12 }, 0); ds.Pon(new EstadoMando { LX = 0.02, RX = 0.12 }, 1000);
+                Girar((x, y) => ds.Pon(new EstadoMando { LX = x, LY = y, RX = x / 0.92 * 0.99, RY = Math.Max(y, -0.75) }, 1100), 0.92, 0);
+                ds.Pon(new EstadoMando { LX = 0.5, LY = -0.6, RX = -0.3, RY = 0.2, L2 = 1, R2 = 0.4, Botones = Tecla.Sur | Tecla.L2 }, 1200);
+                ds.Pon(new EstadoMando { LX = 0.5, LY = -0.6, RX = -0.3, RY = 0.2, L2 = 0.7, R2 = 0.4, Botones = Tecla.L1 }, 1210);
+                v.Probador.Pintar();
+                Check(v.Probador.Medida("IzqError").Contains("8.0") && v.Probador.Medida("IzqDesvio").Contains("2.00") && v.Probador.Medida("DerDesvio").Contains(Idioma.T("desviado")) && v.Probador.Medida("DerAlcance").Contains("75.0 % ↑"), "circularidad y centro en pantalla");
+                Check(Texto(v, "mandoCuenta").Contains("3 / 19") && Texto(v, "mandoL2Max").Contains("100 %") && Texto(v, "mandoL2Valor") == "70 %", "cuenta botones y recuerda el maximo del gatillo");
+                Foto(v, Path.Combine(dir, l + "mando.png")); if (ingles) SinEspanol(v, "mando");
+                Check(!Activo(v, "mandoGuardar") && !Activo(v, "mandoDeshacer") && Activo(v, "mandoCentro"), "no deja guardar sin calibrar");
+
+                // DualSense Edge: el que mas botones tiene, en la ventana mas pequena
+                var edge = new MandoSimulado("DualSense Edge", true) { Edge = true, Pid = 0x0DF2 };
+                lock (conectados) conectados.Insert(0, new InfoMando { Id = "e", Nombre = "DualSense Edge", Abrir = () => edge });
+                EsperarQue(v, () => ((System.Windows.Controls.WrapPanel)v.Win.FindName("mandoLista")).Children.Count == 3, "aparece el Edge");
+                ((System.Windows.Controls.RadioButton)((System.Windows.Controls.WrapPanel)v.Win.FindName("mandoLista")).Children[0]).IsChecked = true;
+                for (int i = 0; i < 400; i++) edge.Pon(new EstadoMando { LX = 0.00392 * (i % 3), LY = 0.00392, RX = 0.00392, RY = -0.03 * (i % 2), Bateria = 75 }, i * 4);
+                for (int i = 0; i < 960; i++) { double a = i * Math.PI / 480, r = 1.02 + 0.08 * Math.Cos(4 * a + 3.14) + 0.03 * Math.Sin(9 * a), q = 1 + 0.09 * Math.Sin(5 * a); edge.Pon(new EstadoMando { LX = r * Math.Cos(a), LY = r * Math.Sin(a), RX = q * Math.Cos(a), RY = q * Math.Sin(a), Bateria = 75 }, 1600 + i * 4); }
+                edge.Pon(new EstadoMando { LX = 0.00392, LY = 0.00392, RX = 0.00392, RY = 0.00392, Bateria = 75 }, 5444); v.Probador.Pintar();
+                Check(v.Probador.Medida("Pid").Contains("0DF2") && v.Probador.Medida("Hz").Contains("250") && v.Probador.Medida("Bateria").Contains("75 %") && !Visible(v, "mandoCentro"), "ficha tecnica del Edge");
+                var tabla = (FrameworkElement)v.Win.FindName("mandoFicha"); var pie = (FrameworkElement)v.Win.FindName("mandoPie"); Turno(v);
+                Check(tabla.TranslatePoint(new Point(0, tabla.ActualHeight), v.Win).Y <= pie.TranslatePoint(new Point(0, 0), v.Win).Y, "la ficha cabe en la ventana minima");
+                foreach (var g in new[] { "mandoIzqDatos", "mandoDerDatos" }) { var q = (FrameworkElement)v.Win.FindName(g); Check(q.TranslatePoint(new Point(0, q.ActualHeight), v.Win).Y <= pie.TranslatePoint(new Point(0, 0), v.Win).Y, "las medidas caben en la ventana minima"); }
+                Foto(v, Path.Combine(dir, l + "mando-edge.png")); v.Win.Width = 1500; v.Win.Height = 960; Turno(v); v.Probador.Pintar(); Foto(v, Path.Combine(dir, l + "mando-grande.png")); v.Win.Width = v.Win.MinWidth; v.Win.Height = v.Win.MinHeight; Turno(v); if (ingles) SinEspanol(v, "mando Edge");
+                lock (conectados) conectados.RemoveAt(0); edge.Desconectar(); EsperarQue(v, () => Texto(v, "mandoCuenta").Contains("/ 19"), "vuelve al DualSense");
+
+                // Centro
+                Boton(v, "mandoCentro"); EsperarAviso(v, Idioma.T("Calibrar el centro"), "explica la calibracion"); Foto(v, Path.Combine(dir, l + "mando-aviso.png")); if (ingles) SinEspanol(v, "aviso de calibracion");
+                Check(falso.Ordenes.Count == 0, "no envia nada antes de confirmar"); Boton(v, "avisoSi");
+                EsperarQue(v, () => Texto(v, "mandoPasoTitulo").Contains("1 / 4") && Activo(v, "mandoSeguir"), "primer paso del centro");
+                Foto(v, Path.Combine(dir, l + "mando-centro.png")); if (ingles) SinEspanol(v, "paso del centro");
+                ds.Pon(new EstadoMando { LX = -0.72, LY = -0.7, RX = 0.7, RY = 0.7 }, 1300); v.Probador.Pintar();
+                Check(v.Probador.ErrorIzq == Idioma.T("Suéltalo") && v.Probador.ErrorDer == "", "la guia ve cada stick por separado");
+                Foto(v, Path.Combine(dir, l + "mando-guia.png")); if (ingles) SinEspanol(v, "guia del centro");
+                ds.Pon(new EstadoMando { LX = 0.02, RX = -0.7, RY = -0.7 }, 1310); v.Probador.Pintar();
+                Check(v.Probador.ErrorIzq == Idioma.T("Listo") && v.Probador.ErrorDer == Idioma.T("Suéltalo"), "pide soltarlo y luego marca listo");
+                Boton(v, "cerrarMando"); Turno(v); Check(v.Probador.Abierta, "no se cierra a mitad de la calibracion");
+                Boton(v, "mandoSeguir"); EsperarQue(v, () => Texto(v, "mandoPasoTexto") == Idioma.T("Suelta los dos sticks y vuelve a pulsar «Seguir»."), "no mide con el stick apretado");
+                Check(!falso.Ordenes.Contains("82:030101"), "sin muestra todavia"); foreach (var t in new[] { 2000, 2300 }) ds.Pon(new EstadoMando(), t);
+                Boton(v, "mandoSeguir"); EsperarQue(v, () => Texto(v, "mandoPasoTexto").StartsWith(Idioma.T("Los sticks todavía se mueven. No los toques y vuelve a pulsar «Seguir». Si sigue saliendo sin tocarlos, el stick está gastado.")), "no mide si aun se mueven");
+                Check(!falso.Ordenes.Contains("82:030101"), "sin muestra en movimiento"); foreach (var t in new[] { 2700, 2900, 3200 }) ds.Pon(new EstadoMando(), t);
+                Boton(v, "mandoSeguir");
+                for (int i = 2; i <= 4; i++) { string t = i + " / 4"; EsperarQue(v, () => Texto(v, "mandoPasoTitulo").Contains(t) && Activo(v, "mandoSeguir"), "paso " + t); Boton(v, "mandoSeguir"); }
+                EsperarQue(v, () => !v.Probador.Ocupado, "termina el centro");
+                Check(falso.Ordenes.Count(o => o == "82:030101") == 4 && falso.Ordenes.Last() == "82:020101" && !falso.Ordenes.Any(o => o.StartsWith("80:0302")), "cuatro muestras y nada guardado");
+                Check(Activo(v, "mandoGuardar") && Activo(v, "mandoDeshacer"), "ofrece guardar o deshacer"); Foto(v, Path.Combine(dir, l + "mando-pendiente.png")); if (ingles) SinEspanol(v, "calibracion sin guardar");
+                Boton(v, "cerrarMando"); EsperarAviso(v, Idioma.T("¿Cerrar sin guardar la calibración?"), "avisa al cerrar sin guardar"); Boton(v, "avisoNo"); Turno(v); Check(v.Probador.Abierta, "se queda si no quiere perderla");
+                Boton(v, "mandoGuardar"); EsperarAviso(v, Idioma.T("¿Guardar la calibración en el mando?"), "confirma antes de guardar"); Check(!falso.Ordenes.Any(o => o.StartsWith("80:0302")), "no guarda sin confirmar");
+                if (ingles) SinEspanol(v, "guardar"); Boton(v, "avisoSi"); EsperarAviso(v, Idioma.T("Calibración guardada"), "guarda en el mando"); Boton(v, "avisoSi"); Turno(v);
+                Check(falso.Ordenes.Contains("80:03026532400C") && !falso.Abierta && !Activo(v, "mandoGuardar") && Activo(v, "mandoDeshacer"), "guardado, protegido y con deshacer");
+                var original = Enumerable.Range(1, 24).Select(x => (byte)x).ToArray(); falso.Ajuste = new byte[24];
+                Boton(v, "mandoDeshacer"); EsperarQue(v, () => !v.Probador.Ocupado, "deshacer termina"); Check(falso.Ajuste.SequenceEqual(original) && Activo(v, "mandoGuardar"), "deshacer devuelve lo anterior y deja guardarlo");
+
+                // Recorrido: hacen falta cuatro vueltas de cada stick
+                Boton(v, "mandoRecorrido"); EsperarAviso(v, Idioma.T("Calibrar el recorrido"), "explica el recorrido"); Boton(v, "avisoSi");
+                EsperarQue(v, () => falso.Ordenes.Last() == "82:010102" && Texto(v, "mandoPasoTexto").Contains("0 / 4"), "empieza el recorrido"); Check(!Activo(v, "mandoSeguir"), "no termina sin girar");
+                for (int g = 1; g <= 4; g++) { Girar((x, y) => ds.Pon(new EstadoMando { LX = x, LY = y, RX = x, RY = y }, 5000), 1, 0); v.Probador.Pintar(); if (g == 2) { for (int i = 0; i < 300; i++) { double a = i * Math.PI / 240; ds.Pon(new EstadoMando { LX = Math.Cos(a), LY = Math.Sin(a), RX = i < 90 ? Math.Cos(a) : 0, RY = i < 90 ? Math.Sin(a) : 0 }, 5000); } v.Probador.Pintar(); Check(v.Probador.ErrorIzq == "3 / 4", "el dibujo dice la vuelta"); Foto(v, Path.Combine(dir, l + "mando-recorrido.png")); if (ingles) SinEspanol(v, "recorrido"); } }
+                Check(Activo(v, "mandoSeguir"), "cuatro vueltas permiten terminar"); Boton(v, "mandoSeguir"); EsperarQue(v, () => !v.Probador.Ocupado, "termina el recorrido");
+                Check(falso.Ordenes.Last() == "82:020102", "recorrido enviado");
+
+                // Cancelar reinicia el mando
+                Boton(v, "mandoRecorrido"); EsperarAviso(v, Idioma.T("Calibrar el recorrido"), "repite el recorrido"); Boton(v, "avisoSi"); EsperarQue(v, () => Texto(v, "mandoPasoTexto").Contains("0 / 4"), "en marcha");
+                Boton(v, "mandoCancelar"); EsperarAviso(v, Idioma.T("Calibración cancelada"), "cancelar"); if (ingles) SinEspanol(v, "cancelada"); Check(falso.SeReinicio && falso.Ordenes.Last() == "80:0101" && !Activo(v, "mandoGuardar"), "cancelar descarta los cambios"); Boton(v, "avisoSi");
+
+                // Clon
+                falso.Clon = true; lock (conectados) conectados.RemoveAt(0); ds.Desconectar(); EsperarQue(v, () => Texto(v, "mandoL2") == "LT", "al desconectarlo pasa al siguiente mando");
+                Check(ds.Cerrado && Visible(v, "mandoXbox") && !Visible(v, "mandoCentro"), "Xbox: prueba y enlace oficial, sin calibracion propia");
+                xb.Pon(new EstadoMando { Botones = Tecla.Norte | Tecla.Menu1 }, 0); v.Probador.Pintar(); Foto(v, Path.Combine(dir, l + "mando-xbox.png")); if (ingles) SinEspanol(v, "mando Xbox");
+                var clon = new MandoSimulado("DualShock 4", true) { Ds5 = false, Falso = new SonyFalso { Clon = true } };
+                lock (conectados) { conectados.Clear(); conectados.Add(new InfoMando { Id = "c", Nombre = "DualShock 4", Abrir = () => clon }); } EsperarQue(v, () => Activo(v, "mandoCentro"), "cambia de mando");
+                Boton(v, "mandoCentro"); EsperarAviso(v, Idioma.T("Calibrar el centro"), "clon: explica"); Boton(v, "avisoSi"); EsperarAviso(v, Idioma.T("No se pudo calibrar"), "clon: no se calibra"); if (ingles) SinEspanol(v, "clon"); Boton(v, "avisoSi");
+                Boton(v, "cerrarMando"); Turno(v); Check(!v.Probador.Abierta && clon.Cerrado, "cierra y suelta el mando");
+                v.Win.Close();
+            }
             Idioma.Ingles = false;
             File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "datos", "idioma.txt"), "es");
         }
@@ -345,9 +678,11 @@ namespace PicoConsolas
             File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "datos", "idioma.txt"), "es");
         }
 
-        static void Capturas(string dir)
+        static void Capturas(string dir, string parte)
         {
             System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+            if (parte != "1") { VentanaMandos(dir); VentanaVersion(dir); }
+            if (parte == "2") return;
             Idiomas(dir);
             Autoprueba(dir);
             VentanaHdmi(dir);
@@ -360,8 +695,8 @@ namespace PicoConsolas
             Foto(v, Path.Combine(dir, "ps5-datos.png"));
             using (var w = new System.Net.WebClient { Encoding = Encoding.UTF8 })
             {
-                w.Headers["User-Agent"] = "PicoConsolas/1.6"; var x = w.DownloadString(ErrorDb.XboxUrl);
-                w.Headers["User-Agent"] = "PicoConsolas/1.6"; var p = w.DownloadString(ErrorDb.Ps5Url);
+                w.Headers["User-Agent"] = "PicoConsolas/1.7"; var x = w.DownloadString(ErrorDb.XboxUrl);
+                w.Headers["User-Agent"] = "PicoConsolas/1.7"; var p = w.DownloadString(ErrorDb.Ps5Url);
                 v.Db.LoadXbox(x); v.Db.LoadPs5(p);
             }
             Console.WriteLine("listas reales: PS5 " + v.Db.Ps5Count + ", Xbox " + v.Db.XboxCount);
@@ -404,6 +739,9 @@ namespace PicoConsolas
                 Traducciones();
                 Marcas();
                 MedidasHdmi();
+                LecturaMandos();
+                Calibraciones();
+                Versiones(args[0]);
                 Check(Ps5Log.ParseCode("OK 00000000 80C00140 1234 FF:3A") == "80C00140", "codigo PS5");
                 Check(Ps5Log.ParseCode("OK 00000000 FFFFFFFF FFFFFFFF:00") == null, "ranura vacia");
                 Check(Ps5Log.ParseCode("NG E0000003:4A") == null, "respuesta NG");
@@ -436,7 +774,7 @@ namespace PicoConsolas
                 Check(Throws(() => new RawRepl(new FakePico { Version = "(1, 22, 0, '')" }).Upload(one, s => { })), "rechaza MicroPython viejo");
                 Console.WriteLine("puertos Pico ahora: [" + string.Join(",", PicoPort.Find()) + "]  BOOTSEL: " + (BootDrive.Find() != null));
 
-                if (args.Length > 0) { Icono(Path.Combine(args[0], "icono.ico")); Capturas(args[0]); }
+                if (args.Length > 0) { Icono(Path.Combine(args[0], "icono.ico")); Capturas(args[0], args.Length > 1 ? args[1] : null); } // parte 1 o 2: se pueden correr a la vez en carpetas distintas
                 Console.WriteLine("app: OK");
                 return 0;
             }

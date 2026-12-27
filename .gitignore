@@ -3,6 +3,8 @@ datos/
 
 # Se publica en Releases, no entre el codigo
 *.exe
+*.exe.anterior
+*.exe.nueva
 *.zip
 
 # Capturas y reportes de las pruebas

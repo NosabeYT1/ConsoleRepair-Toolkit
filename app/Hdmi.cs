@@ -136,7 +136,7 @@ namespace PicoConsolas
             El<Button>("hdmiVista").Content = adaptador ? T("Ver las medidas") : T("Armar el adaptador");
             El<TextBlock>("hdmiGuia").Text = adaptador
                 ? T("Une una clavija HDMI con una placa USB-C para medir todo el puerto de una vez.")
-                : T("Desconecta la consola de la corriente y quita todos los cables. Luego compara tu tester con estos valores.");
+                : T("Compara lo que marque tu tester con estos valores.");
             El<TextBlock>("hdmiNota").Text = adaptador
                 ? T("La numeración es la del tester MECHANIC y la de GPadTester. Otro tester puede numerar los contactos de otra forma.")
                 : T(consola.Nota);

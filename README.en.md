@@ -8,7 +8,7 @@ Windows app that flashes a Raspberry Pi Pico and reads diagnostics from the cons
 - **Xbox Series X and Series S:** boot (POST) codes, over I2C.
 - **Other devices:** 3.3 V UART at any speed.
 
-It also shows **reference readings for the HDMI port** of PS5, PS4, PS3 and Xbox, and how to build an adapter to measure it.
+It also shows **reference readings for the HDMI port** of PS5, PS4, PS3 and Xbox, and how to build an adapter to measure it. It includes a **controller tester** too, with stick calibration for DualSense and DualShock 4.
 
 The app is available in Spanish and English. It asks for your language the first time, and you can change it with **Idioma / Language**.
 
@@ -77,15 +77,47 @@ If you flashed the Pico with version 1.4, press **Update the Pico** first.
 
 ### Checking the HDMI port
 
+> [!CAUTION]
+> **NEVER CONNECT IT WHILE THE CONSOLE IS ON!**
+> Not for any reason. Turning it off is not enough: unplug it and remove every cable. You can damage the tester and the console.
+
 Press **HDMI port**. You do not need the Pico: the app shows the normal diode-mode value of each pin so you can compare it with your tester, and what to check if it reads short, open or different.
 
 ![Reference readings for a PS5 HDMI port](docs/hdmi-en.png)
 
 - It follows the order of 24-contact USB-C insertion testers such as the MECHANIC. **Build the adapter** shows how to join an HDMI plug to a USB-C board.
-- Always measure with the console **unplugged from power and with no cables**.
 - The values come from the community and from a single console per model. Another tester or multimeter may read somewhat differently: if you can, compare with a working console of the same model.
 - The adapter in the diagram has not been tested yet with a real tester and console.
 - A port with normal readings can still fail because of the HDMI chip.
+
+### Testing and calibrating controllers
+
+Press **Controller tester** and connect the controller. You do not need the Pico.
+
+![Controller tester with sample data](docs/mando-en.png)
+
+| Controller | Tests | Stick calibration |
+|---|---|---|
+| DualSense, DualShock 4 | Yes, over USB or Bluetooth | Yes, only over USB and on original controllers |
+| DualSense Edge | Yes | No |
+| Xbox | Yes | With the official [Xbox Accessories](https://www.xbox.com/accessories-app) app, if the model allows it |
+
+- It measures the center (drift), rest noise, circularity, the reach of each side, triggers, buttons and vibration. For PlayStation controllers it also shows reads per second and battery.
+- In the drawing, blue is a direction that lands right on the edge, amber one that falls short and violet one that goes past the circle. While calibrating, arrows show where to move the sticks.
+- On PlayStation controllers, vibration is only tested over USB.
+- **Calibrate center** corrects a stick that does not return to the middle. **Calibrate range** teaches the controller how far it reaches.
+- The calibration is temporary until you press **Save to controller**, which replaces the previous one. **Undo** works before saving; on the DualSense also afterwards, as long as you do not unplug it, and you have to save again.
+- It does not fix a worn stick: if it jitters or jumps, it has to be replaced.
+
+> [!WARNING]
+> Reading and the first calibration steps work on a real DualSense. Finishing, saving and undoing a calibration, and the other controllers, have only been tested on simulated ones.
+
+### Updating the app
+
+When it opens, the app asks GitHub whether there is a new version. If there is, **New:** and its number appear at the bottom left. Nothing is downloaded until you press it and accept: the app then downloads the file, checks its SHA-256 hash, replaces the `.exe` and restarts. You can also press the version number to check at any time.
+
+- It works from version 1.7. If you have an older one, download the new one by hand once.
+- The previous version stays as `PicoConsolas.exe.anterior` until the new one opens correctly. If the new one does not open, remove `.anterior` from the name to go back.
 
 The `.exe` is not signed, so Windows may show a warning when you open it. You can also build it yourself.
 
@@ -95,7 +127,7 @@ Run `compilar.bat`. It uses the compiler that ships with Windows and creates `Pi
 
 | Folder | Contents |
 |---|---|
-| `app/` | Window, English texts (`Idioma.cs`), the points for each board (`Puntos.cs`) and HDMI readings (`Hdmi.cs`) |
+| `app/` | Window, English texts (`Idioma.cs`), the points for each board (`Puntos.cs`), HDMI readings (`Hdmi.cs`), controllers (`Mando.cs`, `VistaMando.cs`) and updates (`Actualizador.cs`) |
 | `firmware/` | Pico program, in MicroPython |
 | `pruebas/` | `probar.bat FOLDER` tests the app and saves screenshots (needs internet); `prueba_firmware.py` tests the firmware with Python |
 
@@ -112,6 +144,7 @@ The code is under the [MIT](LICENSE) license. Work by others is listed in [THIRD
 - Xbox reading is based on [PicoDurangoPOST](https://github.com/xboxoneresearch/PicoDurangoPOST) by the Xbox One Research Project. Its diagram, by ACE Console Repairs, is included.
 - Photos: [iFixit](https://www.ifixit.com) (CC BY-NC-SA 3.0), [ConsoleServiceTool](https://consoleservicetool.com) and [Console Therapy](https://consoletherapy.co.uk). The app loads them from their sites and stores them in `datos/`.
 - HDMI readings: [GPadTester](https://gpadtester.com/guides/console-hdmi-diode-test), checked against [Tech Tunnel](https://www.techtunnel.co.nz/blogs/news/ps5-hdmi-diode-mode-measurements-repair-reference-guide), [TronicsFix](https://www.tronicsfixforum.com/t/ps5-hdmi-no-signal/17231) and [XiRepair](https://www.xirepair.com/xbox-series-s-hdmi-port-replacement/).
+- Reading and calibrating PlayStation controllers: [dualshock-tools](https://github.com/dualshock-tools/dualshock-tools.github.io) by the_al (MIT).
 - Code descriptions: [uartcodes.com](https://uartcodes.com) and [errors.xboxresearch.com](https://errors.xboxresearch.com). They are community contributions, not official data.
 
 Unofficial project, not affiliated with Sony, Microsoft or Raspberry Pi.

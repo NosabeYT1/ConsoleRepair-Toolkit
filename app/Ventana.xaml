@@ -15,6 +15,7 @@
     <SolidColorBrush x:Key="Tinta" Color="#0C181D"/>
     <SolidColorBrush x:Key="Peligro" Color="#FF8A80"/>
     <SolidColorBrush x:Key="Aviso" Color="#F4C56A"/>
+    <SolidColorBrush x:Key="Bien" Color="#6FD39A"/>
     <SolidColorBrush x:Key="Acento" Color="#62AEFF"/>
     <FontFamily x:Key="Mono">Cascadia Mono, Consolas</FontFamily>
     <FontFamily x:Key="Titulo">Segoe UI Variable Display, Segoe UI</FontFamily>
@@ -237,10 +238,16 @@
               <StackPanel VerticalAlignment="Center"><TextBlock Text="Otro equipo" FontWeight="SemiBold"/><TextBlock Text="UART de 3.3 V, velocidad libre" FontSize="12"/></StackPanel>
             </StackPanel>
           </RadioButton>
-          <Button x:Name="hdmi" Style="{StaticResource Discreto}" HorizontalAlignment="Left" Padding="12,8">
+          <Button x:Name="hdmi" Style="{StaticResource Discreto}" HorizontalAlignment="Left" Padding="12,5">
             <StackPanel Orientation="Horizontal">
               <Path Style="{StaticResource Icono}" Stroke="{DynamicResource Tenue}" Data="M2,10 L26,10 L26,17 L21,22 L7,22 L2,17 Z M8,15 L20,15"/>
               <StackPanel VerticalAlignment="Center"><TextBlock Text="Puerto HDMI" FontWeight="SemiBold"/><TextBlock Text="Medidas de referencia" FontSize="12"/></StackPanel>
+            </StackPanel>
+          </Button>
+          <Button x:Name="mandos" Style="{StaticResource Discreto}" HorizontalAlignment="Left" Padding="12,5">
+            <StackPanel Orientation="Horizontal">
+              <Path Style="{StaticResource Icono}" Stroke="{DynamicResource Tenue}" Data="M8,9 L20,9 C25,9 27,15 27,21 C27,25 23,25 21,21 L19,18 L9,18 L7,21 C5,25 1,25 1,21 C1,15 3,9 8,9 Z M9,12 L9,15 M7.5,13.5 L10.5,13.5 M19,13.5 L19.2,13.5"/>
+              <StackPanel VerticalAlignment="Center"><TextBlock Text="Probador de mandos" FontWeight="SemiBold"/><TextBlock Text="Sticks, botones y calibración" FontSize="12"/></StackPanel>
             </StackPanel>
           </Button>
         </StackPanel></ScrollViewer>
@@ -248,7 +255,10 @@
         <StackPanel Grid.Row="2" Margin="8,12,8,0">
           <TextBlock x:Name="bases" Foreground="{DynamicResource Tenue}" FontSize="12" TextWrapping="Wrap"/>
           <Button x:Name="actualizar" Style="{StaticResource Discreto}" Content="Actualizar códigos" HorizontalAlignment="Left" Margin="-10,0,0,0" Padding="10,6"/>
-          <Button x:Name="idioma" Style="{StaticResource Discreto}" Content="Idioma / Language" HorizontalAlignment="Left" Margin="-10,-2,0,-6" Padding="10,6"/>
+          <DockPanel Margin="-10,-2,-8,-6">
+            <Button x:Name="version" DockPanel.Dock="Right" Style="{StaticResource Discreto}" Padding="8,6" ToolTip="Buscar actualizaciones de la app"/>
+            <Button x:Name="idioma" Style="{StaticResource Discreto}" Content="Idioma / Language" HorizontalAlignment="Left" Padding="10,6"/>
+          </DockPanel>
         </StackPanel>
 
         <Border Grid.Row="1" Background="{DynamicResource Panel}" CornerRadius="12" Padding="14">
@@ -428,6 +438,16 @@
               <TextBlock x:Name="hdmiGuia" TextWrapping="Wrap" LineHeight="18" Foreground="{DynamicResource Tenue}" FontSize="13" Margin="0,2,0,0"/>
             </StackPanel>
           </DockPanel>
+          <Border x:Name="hdmiAlerta" DockPanel.Dock="Top" Background="#C62828" CornerRadius="10" Padding="16,10,16,11" Margin="0,0,0,12">
+            <DockPanel>
+              <Path DockPanel.Dock="Left" Stroke="White" StrokeThickness="3" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Margin="0,0,16,0"
+                    Data="M20,3 L38,35 L2,35 Z M20,14 L20,23 M20,29 L20,29.2"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="¡NUNCA LO CONECTES CON LA CONSOLA ENCENDIDA!" FontFamily="{StaticResource Titulo}" FontSize="22" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                <TextBlock Text="Bajo ningún motivo. No basta con apagarla: desconéctala de la corriente y quita todos los cables. Puedes dañar el tester y la consola." FontSize="13.5" Foreground="White" TextWrapping="Wrap" Margin="0,1,0,0"/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
           <WrapPanel x:Name="hdmiConsolas" DockPanel.Dock="Top" Margin="0,0,0,12"/>
           <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
             <Button x:Name="hdmiFuente" DockPanel.Dock="Right" Style="{StaticResource Discreto}" VerticalAlignment="Bottom" Content="Medidas: GPadTester.com"/>
@@ -466,9 +486,113 @@
                   <TextBlock TextWrapping="Wrap" FontSize="13.5" LineHeight="20" Margin="0,0,0,12" Text="3.  Marca una cara del USB-C. Es reversible, y si lo conectas al revés los valores salen en otro orden."/>
                   <TextBlock TextWrapping="Wrap" FontSize="13.5" LineHeight="20" Margin="0,0,0,12" Text="4.  Suelda según el diagrama. La carcasa del HDMI va a los cuatro contactos GND y el 23 queda libre."/>
                   <TextBlock TextWrapping="Wrap" FontSize="13.5" LineHeight="20" Margin="0,0,0,12" Text="5.  Pruébalo primero en una consola que funcione. Los cinco pines GND deben dar cerca de 0.07."/>
-                  <TextBlock TextWrapping="Wrap" FontSize="13" LineHeight="19" Foreground="{DynamicResource Aviso}" Text="Nunca lo conectes a una consola encendida o con corriente: puedes dañar el tester y la consola."/>
                 </StackPanel>
               </ScrollViewer>
+            </Grid>
+          </Grid>
+        </DockPanel>
+      </Border>
+    </Grid>
+
+    <!-- Probador de mandos -->
+    <Grid x:Name="cajaMando" Grid.ColumnSpan="2" Background="#D90B161A" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle">
+      <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Linea}" BorderThickness="1" CornerRadius="16" Margin="24,20" Padding="20,16">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top">
+            <Button x:Name="cerrarMando" DockPanel.Dock="Right" Content="Cerrar" VerticalAlignment="Top" Margin="8,0,0,0"/>
+            <TextBlock DockPanel.Dock="Left" Text="Probador de mandos" FontFamily="{StaticResource Titulo}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,20,0"/>
+            <WrapPanel x:Name="mandoLista" VerticalAlignment="Center"/>
+          </DockPanel>
+          <DockPanel x:Name="mandoPie" DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <TextBlock x:Name="mandoNota" DockPanel.Dock="Top" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource Tenue}" Margin="0,0,0,10"/>
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+              <Button x:Name="mandoReiniciar" Content="Repetir la prueba" Margin="0,0,8,0"/>
+              <Button x:Name="mandoVibrar" Content="Vibrar"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+              <Button x:Name="mandoCentro" Content="Calibrar el centro" Margin="8,0,0,0"/>
+              <Button x:Name="mandoRecorrido" Content="Calibrar el recorrido" Margin="8,0,0,0"/>
+              <Button x:Name="mandoDeshacer" Content="Deshacer" Margin="8,0,0,0"/>
+              <Button x:Name="mandoGuardar" Style="{StaticResource Principal}" Content="Guardar en el mando" Margin="8,0,0,0"/>
+              <Button x:Name="mandoXbox" Content="Abrir Xbox Accessories" Margin="8,0,0,0"/>
+            </StackPanel>
+          </DockPanel>
+          <Grid>
+            <StackPanel x:Name="mandoVacio" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="460">
+              <TextBlock Text="Conecta un mando" FontFamily="{StaticResource Titulo}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+              <TextBlock x:Name="mandoVacioTexto" TextWrapping="Wrap" TextAlignment="Center" LineHeight="20" Foreground="{DynamicResource Tenue}"/>
+            </StackPanel>
+            <Grid x:Name="mandoCuerpo" Visibility="Collapsed">
+              <Grid.Resources>
+                <Style x:Key="Ficha" TargetType="Border">
+                  <Setter Property="Background" Value="{DynamicResource Lateral}"/>
+                  <Setter Property="CornerRadius" Value="14"/>
+                  <Setter Property="Padding" Value="16,12"/>
+                </Style>
+              </Grid.Resources>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="1.1*"/></Grid.ColumnDefinitions>
+              <TextBlock Grid.ColumnSpan="3" Text="Gira cada stick por el borde y suéltalo: el centro y el ruido se miden solos. Ámbar: se queda corto; violeta: se pasa del círculo." TextWrapping="Wrap" Foreground="{DynamicResource Tenue}" FontSize="13" Margin="0,4,0,10"/>
+              <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource Ficha}" Margin="0,0,12,0">
+                <DockPanel>
+                  <DockPanel DockPanel.Dock="Top">
+                    <TextBlock Text="Stick izquierdo" FontSize="15" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="mandoIzqPos" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{DynamicResource Tenue}" TextAlignment="Right" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <Grid x:Name="mandoIzqDatos" DockPanel.Dock="Bottom"/>
+                  <Viewbox MaxHeight="520" Margin="0,4,0,6"><Canvas x:Name="mandoIzq" Width="216" Height="216"/></Viewbox>
+                </DockPanel>
+              </Border>
+              <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Ficha}" Margin="0,0,12,0">
+                <DockPanel>
+                  <DockPanel DockPanel.Dock="Top">
+                    <TextBlock Text="Stick derecho" FontSize="15" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="mandoDerPos" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{DynamicResource Tenue}" TextAlignment="Right" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <Grid x:Name="mandoDerDatos" DockPanel.Dock="Bottom"/>
+                  <Viewbox MaxHeight="520" Margin="0,4,0,6"><Canvas x:Name="mandoDer" Width="216" Height="216"/></Viewbox>
+                </DockPanel>
+              </Border>
+              <Border x:Name="mandoDatos" Grid.Row="1" Grid.Column="2" Style="{StaticResource Ficha}">
+                <StackPanel>
+                  <TextBlock Text="Gatillos" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                  <UniformGrid Columns="2">
+                      <StackPanel Margin="0,0,8,0">
+                        <DockPanel>
+                          <TextBlock x:Name="mandoL2" Foreground="{DynamicResource Tenue}" FontSize="12"/>
+                          <TextBlock x:Name="mandoL2Max" Foreground="{DynamicResource Tenue}" FontSize="12" TextAlignment="Right"/>
+                        </DockPanel>
+                        <TextBlock x:Name="mandoL2Valor" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <Border x:Name="mandoL2Fondo" Height="6" CornerRadius="3" Background="{DynamicResource Panel2}"><Border x:Name="mandoL2Barra" Width="0" CornerRadius="3" HorizontalAlignment="Left" Background="{DynamicResource Acento}"/></Border>
+                      </StackPanel>
+                      <StackPanel Margin="8,0,0,0">
+                        <DockPanel>
+                          <TextBlock x:Name="mandoR2" Foreground="{DynamicResource Tenue}" FontSize="12"/>
+                          <TextBlock x:Name="mandoR2Max" Foreground="{DynamicResource Tenue}" FontSize="12" TextAlignment="Right"/>
+                        </DockPanel>
+                        <TextBlock x:Name="mandoR2Valor" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <Border x:Name="mandoR2Fondo" Height="6" CornerRadius="3" Background="{DynamicResource Panel2}"><Border x:Name="mandoR2Barra" Width="0" CornerRadius="3" HorizontalAlignment="Left" Background="{DynamicResource Acento}"/></Border>
+                      </StackPanel>
+                  </UniformGrid>
+                  <DockPanel Margin="0,14,0,8">
+                    <TextBlock Text="Botones" FontSize="15" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="mandoCuenta" FontSize="12" TextAlignment="Right" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <WrapPanel x:Name="mandoBotones" Margin="0,0,-5,0"/>
+                  <TextBlock Text="Datos del mando" FontSize="15" FontWeight="SemiBold" Margin="0,9,0,0"/>
+                  <Grid x:Name="mandoFicha"/>
+                </StackPanel>
+              </Border>
+              <Border x:Name="mandoPasos" Grid.Row="1" Grid.Column="2" Style="{StaticResource Ficha}" Visibility="Collapsed" BorderBrush="{DynamicResource Acento}" BorderThickness="1.5">
+                <StackPanel>
+                  <TextBlock x:Name="mandoPasoTitulo" FontFamily="{StaticResource Titulo}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="mandoPasoTexto" TextWrapping="Wrap" LineHeight="21" Margin="0,8,0,16" MinHeight="105"/>
+                  <WrapPanel>
+                    <Button x:Name="mandoSeguir" Style="{StaticResource Principal}" Margin="0,0,8,0"/>
+                    <Button x:Name="mandoCancelar" Content="Cancelar"/>
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
             </Grid>
           </Grid>
         </DockPanel>

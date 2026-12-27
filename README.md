@@ -8,7 +8,7 @@ App de Windows que flashea una Raspberry Pi Pico y lee el diagnóstico de la con
 - **Xbox Series X y Series S:** códigos de arranque (POST), por I2C.
 - **Otros equipos:** UART de 3.3 V a la velocidad que quieras.
 
-También muestra **medidas de referencia del puerto HDMI** de PS5, PS4, PS3 y Xbox, y cómo armar un adaptador para medirlo.
+También muestra **medidas de referencia del puerto HDMI** de PS5, PS4, PS3 y Xbox, y cómo armar un adaptador para medirlo. Además incluye un **probador de mandos** con calibración de sticks para DualSense y DualShock 4.
 
 La app está en español e inglés. Te pregunta el idioma la primera vez y puedes cambiarlo con **Idioma / Language**.
 
@@ -77,15 +77,47 @@ Si flasheaste la Pico con la versión 1.4, pulsa antes **Actualizar la Pico**.
 
 ### Revisar el puerto HDMI
 
+> [!CAUTION]
+> **¡NUNCA LO CONECTES CON LA CONSOLA ENCENDIDA!**
+> Bajo ningún motivo. No basta con apagarla: desconéctala de la corriente y quita todos los cables. Puedes dañar el tester y la consola.
+
 Pulsa **Puerto HDMI**. No hace falta la Pico: la app muestra el valor normal de cada pin en modo diodo para que lo compares con tu tester, y qué revisar si sale en corto, abierto o distinto.
 
 ![Medidas de referencia del puerto HDMI de una PS5](docs/hdmi.png)
 
 - Está en el orden de los testers de inserción USB-C de 24 contactos, como el MECHANIC. **Armar el adaptador** muestra cómo unir una clavija HDMI con una placa USB-C.
-- Mide siempre con la consola **desconectada de la corriente y sin cables**.
 - Los valores son de la comunidad y de una sola consola por modelo. Otro tester o multímetro puede dar algo distinto: si puedes, compara con una consola igual que funcione.
 - El adaptador del diagrama todavía no se ha probado con un tester y una consola reales.
 - Un puerto con medidas normales todavía puede fallar por el chip HDMI.
+
+### Probar y calibrar mandos
+
+Pulsa **Probador de mandos** y conecta el mando. No hace falta la Pico.
+
+![Probador de mandos con datos de ejemplo](docs/mando.png)
+
+| Mando | Pruebas | Calibrar los sticks |
+|---|---|---|
+| DualSense, DualShock 4 | Sí, por USB o Bluetooth | Sí, solo por USB y en mandos originales |
+| DualSense Edge | Sí | No |
+| Xbox | Sí | Con la app oficial [Xbox Accessories](https://www.xbox.com/accessories-app), si el modelo lo permite |
+
+- Mide el centro (deriva), el ruido en reposo, la circularidad, el alcance de cada lado, los gatillos, los botones y la vibración. En los mandos de PlayStation muestra también las lecturas por segundo y la batería.
+- En el dibujo, azul es una dirección que llega justo al borde, ámbar una que se queda corta y violeta una que se pasa del círculo. Al calibrar, las flechas indican hacia dónde mover los sticks.
+- La vibración de los mandos de PlayStation solo se prueba por USB.
+- **Calibrar el centro** corrige un stick que no vuelve al medio. **Calibrar el recorrido** le enseña al mando hasta dónde llega.
+- La calibración es temporal hasta que pulses **Guardar en el mando**, que reemplaza la que tenía. **Deshacer** funciona antes de guardar; en el DualSense también después, mientras no lo desconectes, y hay que volver a guardar.
+- No arregla un stick gastado: si tiembla o salta, hay que cambiarlo.
+
+> [!WARNING]
+> En un DualSense real funcionan la lectura y los primeros pasos de la calibración. Terminarla, guardarla y deshacerla, y los demás mandos, solo se han probado con mandos simulados.
+
+### Actualizar la app
+
+Al abrirse, la app pregunta a GitHub si hay una versión nueva. Si la hay, abajo a la izquierda aparece **Nueva:** con el número. No descarga nada hasta que la pulses y aceptes: entonces baja el archivo, comprueba su huella SHA-256, reemplaza el `.exe` y se reinicia. También puedes pulsar el número de versión para buscar cuando quieras.
+
+- Funciona desde la versión 1.7. Si tienes una anterior, descarga la nueva a mano una vez.
+- La versión anterior queda como `PicoConsolas.exe.anterior` hasta que la nueva se abre bien. Si la nueva no abre, quítale `.anterior` al nombre para volver.
 
 El `.exe` no está firmado, así que Windows puede mostrar una advertencia al abrirlo. También puedes compilarlo tú.
 
@@ -95,7 +127,7 @@ Ejecuta `compilar.bat`. Usa el compilador que ya trae Windows y crea `PicoConsol
 
 | Carpeta | Contenido |
 |---|---|
-| `app/` | Ventana, textos en inglés (`Idioma.cs`), puntos de cada placa (`Puntos.cs`) y medidas HDMI (`Hdmi.cs`) |
+| `app/` | Ventana, textos en inglés (`Idioma.cs`), puntos de cada placa (`Puntos.cs`), medidas HDMI (`Hdmi.cs`), mandos (`Mando.cs`, `VistaMando.cs`) y actualización (`Actualizador.cs`) |
 | `firmware/` | Programa de la Pico, en MicroPython |
 | `pruebas/` | `probar.bat CARPETA` prueba la app y guarda capturas (necesita internet); `prueba_firmware.py` prueba el firmware con Python |
 
@@ -110,6 +142,7 @@ El código usa la licencia [MIT](LICENSE). Lo de otras personas está en [THIRD_
 - La lectura de Xbox se basa en [PicoDurangoPOST](https://github.com/xboxoneresearch/PicoDurangoPOST), del Xbox One Research Project. Su esquema, de ACE Console Repairs, va incluido.
 - Fotos: [iFixit](https://www.ifixit.com) (CC BY-NC-SA 3.0), [ConsoleServiceTool](https://consoleservicetool.com) y [Console Therapy](https://consoletherapy.co.uk). La app las carga de su sitio y las guarda en `datos/`.
 - Medidas HDMI: [GPadTester](https://gpadtester.com/guides/console-hdmi-diode-test), contrastadas con [Tech Tunnel](https://www.techtunnel.co.nz/blogs/news/ps5-hdmi-diode-mode-measurements-repair-reference-guide), [TronicsFix](https://www.tronicsfixforum.com/t/ps5-hdmi-no-signal/17231) y [XiRepair](https://www.xirepair.com/xbox-series-s-hdmi-port-replacement/).
+- Lectura y calibración de mandos de PlayStation: [dualshock-tools](https://github.com/dualshock-tools/dualshock-tools.github.io), de the_al (MIT).
 - Descripciones de códigos: [uartcodes.com](https://uartcodes.com) y [errors.xboxresearch.com](https://errors.xboxresearch.com). Son aportes de la comunidad, no datos oficiales.
 
 Proyecto no oficial, sin relación con Sony, Microsoft ni Raspberry Pi.

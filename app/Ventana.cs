@@ -126,6 +126,8 @@ namespace PicoConsolas
             El<Button>("fotoTodo").Click += (s, e) => visor.VerTodo();
             hdmi = new VistaHdmi(Win, Navegar, () => El<Button>("hdmi").Focus());
             El<Button>("hdmi").Click += (s, e) => AbrirHdmi();
+            probador = new VistaMando(Win, (t, x, si, preguntar, peligro) => Avisar(t, x, si, preguntar, peligro), Navegar, () => El<Button>("mandos").Focus());
+            El<Button>("mandos").Click += (s, e) => probador.Abrir();
             avisoSi.Click += (s, e) => CerrarAviso(true);
             avisoNo.Click += (s, e) => CerrarAviso(false);
             Win.PreviewKeyDown += (s, e) =>
@@ -133,12 +135,14 @@ namespace PicoConsolas
                 if (e.Key != Key.Escape) return;
                 if (El<Grid>("idiomas").IsVisible) { e.Handled = true; if (idiomaElegido) CerrarIdiomas(); }
                 else if (aviso != null) { e.Handled = true; CerrarAviso(false); }
+                else if (probador.Abierta) { e.Handled = true; probador.Cerrar(); }
                 else if (hdmi.Abierta) { e.Handled = true; hdmi.Cerrar(); }
                 else if (El<Grid>("puntos").IsVisible) { e.Handled = true; CerrarPuntos(); }
             };
             Win.SourceInitialized += (s, e) => BarraOscura();
-            Win.Closing += (s, e) => { vigia.Stop(); Disconnect(""); };
+            Win.Closing += (s, e) => { vigia.Stop(); probador.Terminar(); Disconnect(""); };
 
+            El<Button>("version").Click += (s, e) => BuscarVersion(true);
             El<Button>("idioma").Click += (s, e) => AbrirIdiomas();
             El<Button>("idiomaEs").Click += (s, e) => ElegirIdioma(false);
             El<Button>("idiomaEn").Click += (s, e) => ElegirIdioma(true);
@@ -150,6 +154,7 @@ namespace PicoConsolas
             LoadCache();
             modos[0].IsChecked = true;
             PintarBases();
+            PintarVersion();
             Estado(T("Listo."));
         }
 
@@ -158,6 +163,8 @@ namespace PicoConsolas
             vigia.Tick += (s, e) => BuscarPico();
             vigia.Start();
             BuscarPico();
+            Limpieza = Actualizador.Limpiar(Programa);
+            BuscarVersion(false);
         }
 
         // ------------------------------------------------------------ idioma
@@ -212,6 +219,7 @@ namespace PicoConsolas
             Traducir();
             PintarModo();
             PintarBases();
+            PintarVersion();
             Estado(T("Idioma cambiado a español."));
             CerrarIdiomas();
             try
@@ -410,6 +418,10 @@ namespace PicoConsolas
         static void Texto(Canvas c, string t, double x, double y, double size, Brush b, bool fuerte)
         { Poner(c, new TextBlock { Text = t, FontSize = size, Foreground = b, FontWeight = fuerte ? FontWeights.SemiBold : FontWeights.Normal }, x, y); }
 
+        // ------------------------------------------------------------ mandos
+        readonly VistaMando probador;
+        public VistaMando Probador { get { return probador; } }
+
         // ------------------------------------------------------------ puerto HDMI
         readonly VistaHdmi hdmi;
         public VistaHdmi Hdmi { get { return hdmi; } }
@@ -511,7 +523,7 @@ namespace PicoConsolas
             byte[] data;
             using (var w = new WebClient())
             {
-                w.Headers[HttpRequestHeader.UserAgent] = "Mozilla/5.0 PicoConsolas/1.6";
+                w.Headers[HttpRequestHeader.UserAgent] = "Mozilla/5.0 " + Actualizador.Agente;
                 data = await w.DownloadDataTaskAsync(p.Url);
             }
             if (Uf2.Sha(data) == p.Sha256) // solo se guarda la foto ya revisada
@@ -991,7 +1003,7 @@ namespace PicoConsolas
                     string text;
                     using (var w = new WebClient { Encoding = Encoding.UTF8 })
                     {
-                        w.Headers[HttpRequestHeader.UserAgent] = "PicoConsolas/1.6";
+                        w.Headers[HttpRequestHeader.UserAgent] = Actualizador.Agente;
                         text = await w.DownloadStringTaskAsync(ps ? ErrorDb.Ps5Url : ErrorDb.XboxUrl);
                     }
                     if (ps) Db.LoadPs5(text); else Db.LoadXbox(text); // valida antes de guardar
@@ -1003,6 +1015,73 @@ namespace PicoConsolas
             PintarBases();
             Estado(problems.Count == 0 ? T("Descripciones actualizadas.") : T("No se pudo completar. ") + string.Join("  ", problems));
             Busy(false);
+        }
+
+        // ------------------------------------------------------------ actualizacion de la app
+        Novedad novedad;
+        bool consultando;
+        public Task Limpieza;
+        // Las pruebas cambian estas tres para no tocar ni la red ni el programa real.
+        public Func<string, Task<byte[]>> Red = Actualizador.Bajar;
+        public string Programa = System.Reflection.Assembly.GetExecutingAssembly().Location;
+        public Action<string> Lanzar = exe => System.Diagnostics.Process.Start(exe).Dispose();
+
+        void PintarVersion()
+        {
+            var b = El<Button>("version");
+            b.Content = novedad == null ? "v" + Actualizador.Texto(Actualizador.Actual) : T("Nueva: ") + Actualizador.Texto(novedad.Version);
+            if (novedad == null) b.ClearValue(Control.ForegroundProperty); else b.Foreground = Pincel("Aviso");
+            b.FontWeight = novedad == null ? FontWeights.Normal : FontWeights.SemiBold;
+        }
+
+        // Al abrir la app solo avisa en el boton; el resto pasa unicamente si la persona lo pulsa.
+        public async void BuscarVersion(bool pedido)
+        {
+            if (consultando || (pedido && busy)) return;
+            consultando = true;
+            bool fallo = false;
+            if (novedad == null)
+            {
+                if (pedido) Estado(T("Buscando actualizaciones..."));
+                try { novedad = Actualizador.Elegir(Encoding.UTF8.GetString(await Red(Actualizador.Lista)), Actualizador.Actual); }
+                catch (Exception) { fallo = true; } // sin internet, limite de GitHub o respuesta rara
+                PintarVersion();
+                if (pedido) Estado(T("Listo."));
+            }
+            try
+            {
+                if (!pedido) return;
+                if (fallo) await Avisar(T("No se pudo buscar"), T("GitHub no respondió. Revisa tu conexión e intenta de nuevo más tarde."), T("Entendido"), false);
+                else if (novedad == null) await Avisar(T("Ya tienes la última versión"), "PicoConsolas " + Actualizador.Texto(Actualizador.Actual), T("Entendido"), false);
+                else await Actualizarse(novedad);
+            }
+            finally { consultando = false; }
+        }
+
+        async Task Actualizarse(Novedad n)
+        {
+            var texto = T("Tienes la ") + Actualizador.Texto(Actualizador.Actual) + T(". La app descarga la nueva de GitHub, comprueba el archivo y se reinicia.");
+            if (filas.Count > 0 || port != null) texto += "\n\n" + T("Se cierra la conexión con la Pico y se borran los códigos de la pantalla: si los necesitas, guarda antes el reporte.");
+            if (!await Avisar(T("Versión nueva: ") + Actualizador.Texto(n.Version), texto, T("Actualizar"), true) || busy) return;
+            string fallo = null;
+            Busy(true);
+            Estado(T("Descargando la versión nueva..."));
+            try
+            {
+                var zip = await Red(n.Url);
+                await Task.Run(() => Actualizador.Instalar(Actualizador.Extraer(zip, n), n, Programa));
+                try { Lanzar(Programa); }
+                catch (System.ComponentModel.Win32Exception) { Actualizador.Revertir(Programa); throw; }
+            }
+            catch (InvalidDataException ex) { fallo = T(ex.Message); }
+            catch (WebException) { fallo = T("Se cortó la descarga. No se cambió nada."); }
+            catch (UnauthorizedAccessException) { fallo = T("Windows no deja escribir en la carpeta de la app. Muévela a otra carpeta o descarga la versión nueva a mano."); }
+            catch (IOException) { fallo = T("No se pudo reemplazar el programa. Descarga la versión nueva a mano."); }
+            catch (System.ComponentModel.Win32Exception) { fallo = T("Windows no dejó abrir la versión nueva, así que sigues con la anterior."); }
+            Busy(false);
+            Estado(T("Listo."));
+            if (fallo == null) { Win.Close(); return; }
+            if (await Avisar(T("No se pudo actualizar"), fallo, T("Abrir la página"), true)) Navegar(Actualizador.Pagina);
         }
 
         async void GuardarClick(object sender, RoutedEventArgs e)
