@@ -101,7 +101,7 @@ namespace PicoConsolas
             El<Button>("hdmiFuente").Click += (s, e) => this.navegar("https://gpadtester.com/guides/console-hdmi-diode-test");
         }
 
-        public bool Abierta { get { return El<Grid>("cajaHdmi").IsVisible; } }
+        public bool Abierta { get { return El<DockPanel>("cajaHdmi").IsVisible; } }
 
         public void Abrir(string preferida)
         {
@@ -118,13 +118,13 @@ namespace PicoConsolas
                 if (c == inicial) r.IsChecked = true;
             }
             Pintar();
-            El<Grid>("cajaHdmi").Visibility = Visibility.Visible;
+            El<DockPanel>("cajaHdmi").Visibility = Visibility.Visible;
             El<Button>("cerrarHdmi").Focus();
         }
 
         public void Cerrar()
         {
-            El<Grid>("cajaHdmi").Visibility = Visibility.Collapsed;
+            El<DockPanel>("cajaHdmi").Visibility = Visibility.Collapsed;
             alCerrar();
         }
 
@@ -157,7 +157,7 @@ namespace PicoConsolas
             var g = El<Grid>("hdmiPantalla");
             g.Children.Clear(); g.RowDefinitions.Clear();
             filas.Clear();
-            for (int i = 0; i < 12; i++) g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            for (int i = 0; i < 12; i++) g.RowDefinitions.Add(new RowDefinition());
             for (int n = 1; n <= 24; n++)
             {
                 int p = PinHdmi.DeTester(n);
@@ -169,7 +169,7 @@ namespace PicoConsolas
                 var medida = new TextBlock { Text = valor, FontFamily = (FontFamily)win.FindResource("Mono"), FontSize = 16, Width = 44, Foreground = p > 0 && !PinHdmi.EsGnd(p) ? Pincel("Texto") : Pincel("Tenue"),
                     TextAlignment = izquierda ? TextAlignment.Right : TextAlignment.Left };
                 var nombre = new TextBlock { Text = rotulo, FontSize = 12.5, Width = 66, Foreground = Pincel("Tenue"), VerticalAlignment = VerticalAlignment.Center, TextAlignment = izquierda ? TextAlignment.Left : TextAlignment.Right };
-                var fila = new StackPanel { Orientation = Orientation.Horizontal };
+                var fila = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
                 foreach (var x in izquierda ? new UIElement[] { nombre, medida, numero } : new UIElement[] { numero, medida, nombre }) fila.Children.Add(x);
                 var b = new Button { Content = fila, Style = (Style)win.FindResource("Contacto"), Background = p == pin ? Pincel("Linea") : Brushes.Transparent, IsEnabled = p > 0 };
                 AutomationProperties.SetName(b, n.ToString("00") + ", " + rotulo + ", " + valor);
@@ -229,8 +229,9 @@ namespace PicoConsolas
         void Caso(Panel p, string lectura, string texto)
         {
             var d = new DockPanel { Margin = new Thickness(0, 0, 0, 7) };
-            d.Children.Add(new TextBlock { Text = lectura, Width = 42, FontFamily = (FontFamily)win.FindResource("Mono"), FontWeight = FontWeights.SemiBold, FontSize = 14, Foreground = Pincel("Aviso") });
-            d.Children.Add(new TextBlock { Text = texto, TextWrapping = TextWrapping.Wrap, FontSize = 13, LineHeight = 18 });
+            d.Children.Add(new Border { Width = 48, Height = 24, CornerRadius = new CornerRadius(6), Background = Pincel("Panel2"), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Top,
+                Child = new TextBlock { Text = lectura, FontFamily = (FontFamily)win.FindResource("Mono"), FontWeight = FontWeights.SemiBold, FontSize = 13.5, Foreground = Pincel("Aviso"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } });
+            d.Children.Add(new TextBlock { Text = texto, TextWrapping = TextWrapping.Wrap, FontSize = 13, LineHeight = 18, VerticalAlignment = VerticalAlignment.Center });
             p.Children.Add(d);
         }
 

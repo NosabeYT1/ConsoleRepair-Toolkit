@@ -181,14 +181,14 @@ namespace PicoConsolas
             El<Button>("mandoCancelar").Click += (s, e) => Responder(false);
         }
 
-        public bool Abierta { get { return El<Grid>("cajaMando").IsVisible; } }
+        public bool Abierta { get { return El<DockPanel>("cajaMando").IsVisible; } }
         public bool Ocupado { get { return ocupado; } }
 
         public void Abrir()
         {
             izq = new Esfera(El<Canvas>("mandoIzq"), Pincel("Linea"), Pincel("Texto"), Pincel("Lateral"));
             der = new Esfera(El<Canvas>("mandoDer"), Pincel("Linea"), Pincel("Texto"), Pincel("Lateral"));
-            Ver(El<Grid>("cajaMando"), true);
+            Ver(El<DockPanel>("cajaMando"), true);
             lista.Clear(); fallido = null;
             PintarLista();
             Elegir(null);
@@ -202,7 +202,7 @@ namespace PicoConsolas
             if (ocupado) return;
             if (pendiente && !await avisar(T("¿Cerrar sin guardar la calibración?"), T("Los cambios se pierden al apagar o reiniciar el mando."), T("Cerrar sin guardar"), true, true)) return;
             Terminar();
-            Ver(El<Grid>("cajaMando"), false);
+            Ver(El<DockPanel>("cajaMando"), false);
             alCerrar();
         }
 
@@ -354,8 +354,8 @@ namespace PicoConsolas
                 foreach (var c in chips)
                 {
                     bool ya = (e.Botones & c.Key) != 0, antes = (vistos & c.Key) != 0;
-                    c.Value.Background = ya ? Pincel("Acento") : Pincel("Panel");
-                    c.Value.BorderBrush = ya ? Pincel("Acento") : antes ? Pincel("Bien") : Pincel("Panel");
+                    c.Value.Background = ya ? Pincel("Acento") : Pincel("Panel2");
+                    c.Value.BorderBrush = ya ? Pincel("Acento") : antes ? Pincel("Bien") : Pincel("Panel2");
                     ((TextBlock)c.Value.Child).Foreground = ya ? Pincel("Tinta") : antes ? Pincel("Bien") : Pincel("Tenue");
                 }
                 int listos = chips.Keys.Count(k => (vistos & k) != 0);

@@ -1,18 +1,18 @@
-# Lector de consolas con Raspberry Pi Pico
+# ConsoleRepair Toolkit
 
 [English](README.en.md)
 
-App de Windows que flashea una Raspberry Pi Pico y lee el diagnóstico de la consola que elijas:
+App de Windows para diagnosticar y reparar consolas. Tiene tres secciones:
 
-- **PS5:** historial de errores, por UART.
-- **Xbox Series X y Series S:** códigos de arranque (POST), por I2C.
-- **Otros equipos:** UART de 3.3 V a la velocidad que quieras.
+- **Lectura por UART:** flashea una Raspberry Pi Pico y lee el historial de errores de PS5, los códigos de arranque (POST) de Xbox Series X y Series S por I2C, u otros equipos por UART de 3.3 V.
+- **Puerto HDMI:** medidas de referencia de PS5, PS4, PS3 y Xbox, y cómo armar un adaptador para medirlo.
+- **Probador de mandos:** pruebas para mandos de PlayStation y Xbox, y calibración de sticks para DualSense y DualShock 4.
 
-También muestra **medidas de referencia del puerto HDMI** de PS5, PS4, PS3 y Xbox, y cómo armar un adaptador para medirlo. Además incluye un **probador de mandos** con calibración de sticks para DualSense y DualShock 4.
+Antes se llamaba PicoConsolas. El programa (`PicoConsolas.exe`) y este repositorio conservan ese nombre para que la autoactualización siga funcionando.
 
 La app está en español e inglés. Te pregunta el idioma la primera vez y puedes cambiarlo con **Idioma / Language**.
 
-![Ventana de la app con datos de ejemplo](docs/captura.png)
+![Pantalla de inicio](docs/inicio.png)
 
 > [!WARNING]
 > **Beta: todavía no se ha probado con una consola real.** En una Raspberry Pi Pico real funcionan el flasheo, el cambio de modo, la autoprueba y el envío y recepción por UART; la lectura de códigos de una consola solo ha pasado pruebas simuladas.
@@ -57,7 +57,7 @@ Las placas vienen de vendedores de repuestos y foros, no de Sony. Antes de solda
 
 ## Uso
 
-1. Descarga el zip de la [versión más reciente](https://github.com/NosabeYT1/PicoConsolas/releases), extráelo, abre `PicoConsolas.exe` y elige la consola.
+1. Descarga el zip de la [versión más reciente](https://github.com/NosabeYT1/PicoConsolas/releases), extráelo, abre `PicoConsolas.exe`, entra en **Lectura por UART** y elige la consola.
 2. Mantén presionado BOOTSEL, conecta la Pico por USB y suelta. Pulsa **Flashear Pico**.
    La app descarga MicroPython 1.29.0 de micropython.org y comprueba su huella SHA-256.
 3. Pulsa **Descargar códigos** una vez, para ver las descripciones.
@@ -65,7 +65,9 @@ Las placas vienen de vendedores de repuestos y foros, no de Sony. Antes de solda
    - **PS5:** déjala en reposo, con la fuente conectada, y pulsa **Leer errores**.
    - **Xbox:** enciéndela. Los códigos aparecen solos.
 
-Para cambiar de consola basta con elegir otra opción; no hay que volver a flashear.
+Para cambiar de consola basta con elegir otra opción; no hay que volver a flashear. El botón **← Inicio**, arriba a la izquierda en cada sección, vuelve al menú principal sin desconectar la Pico.
+
+![Lectura por UART con datos de ejemplo](docs/captura.png)
 
 ### Probar la Pico y los cables
 
@@ -81,7 +83,7 @@ Si flasheaste la Pico con la versión 1.4, pulsa antes **Actualizar la Pico**.
 > **¡NUNCA LO CONECTES CON LA CONSOLA ENCENDIDA!**
 > Bajo ningún motivo. No basta con apagarla: desconéctala de la corriente y quita todos los cables. Puedes dañar el tester y la consola.
 
-Pulsa **Puerto HDMI**. No hace falta la Pico: la app muestra el valor normal de cada pin en modo diodo para que lo compares con tu tester, y qué revisar si sale en corto, abierto o distinto.
+En el inicio, pulsa **Puerto HDMI**. No hace falta la Pico: la app muestra el valor normal de cada pin en modo diodo para que lo compares con tu tester, y qué revisar si sale en corto, abierto o distinto.
 
 ![Medidas de referencia del puerto HDMI de una PS5](docs/hdmi.png)
 
@@ -92,7 +94,7 @@ Pulsa **Puerto HDMI**. No hace falta la Pico: la app muestra el valor normal de 
 
 ### Probar y calibrar mandos
 
-Pulsa **Probador de mandos** y conecta el mando. No hace falta la Pico.
+En el inicio, pulsa **Probador de mandos** y conecta el mando. No hace falta la Pico.
 
 ![Probador de mandos con datos de ejemplo](docs/mando.png)
 
@@ -114,7 +116,7 @@ Pulsa **Probador de mandos** y conecta el mando. No hace falta la Pico.
 
 ### Actualizar la app
 
-Al abrirse, la app pregunta a GitHub si hay una versión nueva. Si la hay, abajo a la izquierda aparece **Nueva:** con el número. No descarga nada hasta que la pulses y aceptes: entonces baja el archivo, comprueba su huella SHA-256, reemplaza el `.exe` y se reinicia. También puedes pulsar el número de versión para buscar cuando quieras.
+Al abrirse, la app pregunta a GitHub si hay una versión nueva. Si la hay, en el inicio, arriba a la derecha, aparece **Nueva:** con el número. No descarga nada hasta que la pulses y aceptes: entonces baja el archivo, comprueba su huella SHA-256, reemplaza el `.exe` y se reinicia. También puedes pulsar el número de versión para buscar cuando quieras.
 
 - Funciona desde la versión 1.7. Si tienes una anterior, descarga la nueva a mano una vez.
 - La versión anterior queda como `PicoConsolas.exe.anterior` hasta que la nueva se abre bien. Si la nueva no abre, quítale `.anterior` al nombre para volver.

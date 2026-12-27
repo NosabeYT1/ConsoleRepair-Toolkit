@@ -23,7 +23,19 @@ namespace PicoConsolas
         static readonly Dictionary<string, string> Textos = new Dictionary<string, string>
         {
             // Ventana
-            { "Lector de consolas", "Console reader" },
+            { "Herramientas para diagnosticar y reparar consolas", "Tools to diagnose and repair consoles" },
+            { "Lectura por UART", "UART reader" },
+            { "Errores de PS5, códigos de arranque de Xbox Series X y S (por I2C) y otros equipos.", "PS5 errors, Xbox Series X and S boot codes (over I2C) and other devices." },
+            { "Necesitas una Raspberry Pi Pico", "You need a Raspberry Pi Pico" },
+            { "Medidas de referencia de cada pin y cómo armar un adaptador para medirlo.", "Reference readings for each pin and how to build an adapter to measure it." },
+            { "Necesitas un multímetro", "You need a multimeter" },
+            { "Circularidad, centro, gatillos, botones y calibración de sticks.", "Circularity, center, triggers, buttons and stick calibration." },
+            { "Solo necesitas el mando", "You only need the controller" },
+            { "← Inicio", "← Home" },
+            { "← Lectura", "← Reader" },
+            { "¿Qué quieres revisar?", "What do you want to check?" },
+            { "Elige la consola, conecta la Pico y lee los códigos.", "Choose the console, connect the Pico and read the codes." },
+            { "Pruebas y calibración de sticks", "Tests and stick calibration" },
             { "¿Qué vas a leer?", "What will you read?" },
             { "Historial de errores por UART", "Error history over UART" },
             { "Códigos de arranque por I2C", "Boot codes over I2C" },
@@ -243,8 +255,6 @@ namespace PicoConsolas
 
             // Puerto HDMI
             { "Puerto HDMI", "HDMI port" },
-            { "Medidas de referencia", "Reference readings" },
-            { "Diagnóstico del puerto HDMI", "HDMI port diagnosis" },
             { "Medidas: GPadTester.com", "Readings: GPadTester.com" },
             { "Puerto de la consola de frente, con el lado ancho arriba. Toca un pin.", "Console port seen from the front, wide side up. Click a pin." },
             { "1.  Usa una clavija HDMI macho con bornes numerados y una placa USB-C que encaje en tu tester y tenga los 24 contactos separados. Comprueba con el multímetro que los cuatro VCC no estén unidos entre sí.", "1.  Use a male HDMI plug with numbered screw terminals and a USB-C board that fits your tester and has all 24 contacts separate. Check with a multimeter that the four VCC contacts are not joined together." },
@@ -312,7 +322,6 @@ namespace PicoConsolas
 
             // Mandos
             { "Probador de mandos", "Controller tester" },
-            { "Sticks, botones y calibración", "Sticks, buttons, calibration" },
             { "Repetir la prueba", "Repeat the test" },
             { "Vibrar", "Vibrate" },
             { "Calibrar el centro", "Calibrate center" },

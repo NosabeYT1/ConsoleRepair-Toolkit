@@ -253,6 +253,19 @@ namespace PicoConsolas
             Console.WriteLine("ok  textos traducidos");
         }
 
+        // El boton de regreso esta en el mismo punto, arriba a la izquierda, en todas las paginas.
+        static void Regresos(Ventana v)
+        {
+            Func<string, Point> donde = n => { Turno(v); return ((UIElement)v.Win.FindName(n)).TranslatePoint(new Point(), (UIElement)v.Win.Content); };
+            var p = donde("volver");
+            v.AbrirPuntos(); var puntos = donde("cerrarPuntos"); Boton(v, "cerrarPuntos"); Boton(v, "volver");
+            Boton(v, "hdmi"); var hdmi = donde("cerrarHdmi"); Boton(v, "cerrarHdmi");
+            Boton(v, "mandos"); var mandos = donde("cerrarMando"); Boton(v, "cerrarMando");
+            Check(p.X < 40 && p.Y < 40 && p == puntos && p == hdmi && p == mandos, "regreso en el mismo lugar " + p);
+            Check(Visible(v, "inicio"), "HDMI y mandos regresan al inicio");
+            Boton(v, "uart");
+        }
+
         static void Idiomas(string dir)
         {
             var guardado = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "datos", "idioma.txt");
@@ -265,7 +278,12 @@ namespace PicoConsolas
             var antes = Textos(v.Win).ToList();
             Boton(v, "idioma"); Check(Visible(v, "idiomas"), "el boton abre el menu de idioma");
             Boton(v, "idiomaEn");
-            Check(!Visible(v, "idiomas") && v.Win.Title == "Console reader" && File.ReadAllText(guardado) == "en", "elige ingles y lo guarda");
+            Check(!Visible(v, "idiomas") && v.Win.Title == "ConsoleRepair Toolkit" && File.ReadAllText(guardado) == "en", "elige ingles y lo guarda");
+            SinEspanol(v, "inicio"); Foto(v, Path.Combine(dir, "en-inicio.png"));
+            Check(Visible(v, "inicio") && !Visible(v, "lectura"), "abre en el inicio");
+            Boton(v, "uart"); Check(!Visible(v, "inicio") && Visible(v, "lectura"), "UART es una seccion del inicio"); Regresos(v);
+            v.CambiarModo(1); Boton(v, "volver"); Check(Visible(v, "inicio") && !Visible(v, "lectura"), "vuelve al inicio");
+            Boton(v, "uart"); Check(((System.Windows.Controls.RadioButton)v.Win.FindName("modo1")).IsChecked == true, "conserva la consola elegida");
             for (int i = 0; i < 4; i++) { v.CambiarModo(i); SinEspanol(v, "modo " + i); if (i != 2) Foto(v, Path.Combine(dir, "en-" + i + ".png")); }
             foreach (var i in new[] { 0, 1 })
             {
@@ -278,11 +296,11 @@ namespace PicoConsolas
             v = new Ventana { Animar = false };
             v.Win.Show();
             Check(!Visible(v, "idiomas") && Idioma.Ingles, "recuerda el idioma y no vuelve a preguntar");
-            v.Win.Width = v.Win.MinWidth; v.Win.Height = v.Win.MinHeight; Foto(v, Path.Combine(dir, "en-minimo.png"));
-            Boton(v, "idiomaEs");
+            v.Win.Width = v.Win.MinWidth; v.Win.Height = v.Win.MinHeight; Foto(v, Path.Combine(dir, "en-inicio-minimo.png")); v.AbrirLectura(); Foto(v, Path.Combine(dir, "en-minimo.png"));
+            Boton(v, "volver"); Boton(v, "idiomaEs"); Foto(v, Path.Combine(dir, "inicio.png"));
             Check(Textos(v.Win).SequenceEqual(antes), "vuelve al espanol completo");
             v.Win.Close();
-            var raros = Idioma.Faltan.Except(new[] { "PlayStation 5", "Xbox Series X", "Xbox Series S", "AARDVARK", "+", "−" }).Where(x => !x.StartsWith("CFI-")).ToList();
+            var raros = Idioma.Faltan.Except(new[] { "ConsoleRepair Toolkit", "PlayStation 5", "Xbox Series X", "Xbox Series S", "AARDVARK", "+", "−" }).Where(x => !x.StartsWith("CFI-")).ToList();
             Check(raros.Count == 0, "sin textos por traducir " + string.Join(" | ", raros));
         }
 
@@ -324,7 +342,8 @@ namespace PicoConsolas
                     if (modo == 0) Foto(v, Path.Combine(dir, l + "hdmi.png"));
                     Boton(v, "cerrarHdmi"); Check(!v.Hdmi.Abierta, "cerrar HDMI");
                 }
-                Boton(v, "hdmi");
+                Boton(v, "uart"); Boton(v, "volver"); Boton(v, "hdmi");
+                Check(((System.Windows.Media.SolidColorBrush)v.Win.FindResource("Acento")).Color == Color.FromRgb(0x62, 0xAE, 0xFF), "HDMI no hereda el color de Xbox");
                 var consolas = ((System.Windows.Controls.WrapPanel)v.Win.FindName("hdmiConsolas")).Children;
                 Check(consolas.Count == ConsolaHdmi.Todas.Length, "todas las consolas en la lista");
                 foreach (System.Windows.Controls.RadioButton r in consolas)
@@ -633,6 +652,7 @@ namespace PicoConsolas
                 var v = new Ventana { Animar = false };
                 v.Win.Show();
                 Boton(v, ingles ? "idiomaEn" : "idiomaEs");
+                v.AbrirLectura();
                 Check(!Visible(v, "probar"), "sin Pico conectada no se ofrece la autoprueba");
                 ((UIElement)v.Win.FindName("probar")).Visibility = Visibility.Visible;
                 v.Win.Width = v.Win.MinWidth; v.Win.Height = v.Win.MinHeight;
@@ -687,7 +707,7 @@ namespace PicoConsolas
             Autoprueba(dir);
             VentanaHdmi(dir);
             var v = new Ventana { Animar = false };
-            v.Win.Show();
+            v.Win.Show(); v.AbrirLectura();
             v.Db.LoadPs5("<errorCodes><errorCode><ErrorCode>80050000</ErrorCode><Description>Ejemplo: fallo en el regulador del APU. Revisa cortos en los condensadores del lado del APU.</Description></errorCode></errorCodes>");
             v.CambiarModo(0); Foto(v, Path.Combine(dir, "ps5.png"));
             v.Agregar(new Fila { Cuando = "errlog 0", Tipo = "Registro", Codigo = "80050000", Texto = v.Db.LookupPs5("80050000") });

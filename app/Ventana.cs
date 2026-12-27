@@ -126,6 +126,8 @@ namespace PicoConsolas
             El<Button>("fotoTodo").Click += (s, e) => visor.VerTodo();
             hdmi = new VistaHdmi(Win, Navegar, () => El<Button>("hdmi").Focus());
             El<Button>("hdmi").Click += (s, e) => AbrirHdmi();
+            El<Button>("uart").Click += (s, e) => AbrirLectura();
+            El<Button>("volver").Click += (s, e) => VolverInicio();
             probador = new VistaMando(Win, (t, x, si, preguntar, peligro) => Avisar(t, x, si, preguntar, peligro), Navegar, () => El<Button>("mandos").Focus());
             El<Button>("mandos").Click += (s, e) => probador.Abrir();
             avisoSi.Click += (s, e) => CerrarAviso(true);
@@ -137,7 +139,8 @@ namespace PicoConsolas
                 else if (aviso != null) { e.Handled = true; CerrarAviso(false); }
                 else if (probador.Abierta) { e.Handled = true; probador.Cerrar(); }
                 else if (hdmi.Abierta) { e.Handled = true; hdmi.Cerrar(); }
-                else if (El<Grid>("puntos").IsVisible) { e.Handled = true; CerrarPuntos(); }
+                else if (El<DockPanel>("puntos").IsVisible) { e.Handled = true; CerrarPuntos(); }
+                else if (El<Grid>("lectura").IsVisible) { e.Handled = true; VolverInicio(); }
             };
             Win.SourceInitialized += (s, e) => BarraOscura();
             Win.Closing += (s, e) => { vigia.Stop(); probador.Terminar(); Disconnect(""); };
@@ -233,7 +236,6 @@ namespace PicoConsolas
 
         void Traducir()
         {
-            Win.Title = T("Lector de consolas");
             Win.Language = XmlLanguage.GetLanguage(Idioma.Ingles ? "en" : "es");
             foreach (var a in textosFijos) a();
         }
@@ -254,13 +256,24 @@ namespace PicoConsolas
             catch (DllNotFoundException) { }
         }
 
+        // La conexion con la Pico y lo leido siguen ahi al volver al inicio.
+        void Seccion(bool lectura)
+        {
+            Ver(El<Grid>("lectura"), lectura); Ver(El<DockPanel>("inicio"), !lectura);
+            PintarAcento(lectura ? modo : 0);
+        }
+        // El color de cada consola es solo de la lectura; el resto de la app usa el azul.
+        void PintarAcento(int n) { Win.Resources["Acento"] = new SolidColorBrush(Modos[n].Acento); }
+        public void AbrirLectura() { Seccion(true); modos[modo].Focus(); }
+        void VolverInicio() { Seccion(false); El<Button>("uart").Focus(); }
+
         bool IsXbox { get { return modo == 1 || modo == 2; } }
 
         public void CambiarModo(int n)
         {
             modo = n;
             if (modos[n].IsChecked != true) modos[n].IsChecked = true;
-            Win.Resources["Acento"] = new SolidColorBrush(Modos[n].Acento);
+            PintarAcento(n);
             filas.Clear();
             PintarModo();
             SendMode();
@@ -461,13 +474,13 @@ namespace PicoConsolas
                 tabs.Children.Add(r);
                 if (p.SoloModo == modo || (modo == 0 && tabs.Children.Count == 1)) r.IsChecked = true;
             }
-            Ver(El<Grid>("puntos"), true);
+            Ver(El<DockPanel>("puntos"), true);
             El<Button>("cerrarPuntos").Focus();
         }
 
         void CerrarPuntos()
         {
-            Ver(El<Grid>("puntos"), false);
+            Ver(El<DockPanel>("puntos"), false);
             El<Button>("verPuntos").Focus();
         }
 
@@ -568,7 +581,7 @@ namespace PicoConsolas
         }
 
         void Busy(bool b) { busy = b; Pintar(); }
-        void Estado(string s) { El<TextBlock>("estado").Text = s; }
+        void Estado(string s) { El<TextBlock>("estado").Text = El<TextBlock>("estadoInicio").Text = s; }
         void Log(string s)
         {
             if (registro.Text.Length > 300000) registro.Text = registro.Text.Substring(150000);
@@ -1052,7 +1065,7 @@ namespace PicoConsolas
             {
                 if (!pedido) return;
                 if (fallo) await Avisar(T("No se pudo buscar"), T("GitHub no respondió. Revisa tu conexión e intenta de nuevo más tarde."), T("Entendido"), false);
-                else if (novedad == null) await Avisar(T("Ya tienes la última versión"), "PicoConsolas " + Actualizador.Texto(Actualizador.Actual), T("Entendido"), false);
+                else if (novedad == null) await Avisar(T("Ya tienes la última versión"), "ConsoleRepair Toolkit " + Actualizador.Texto(Actualizador.Actual), T("Entendido"), false);
                 else await Actualizarse(novedad);
             }
             finally { consultando = false; }

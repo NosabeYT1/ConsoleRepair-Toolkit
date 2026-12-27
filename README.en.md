@@ -1,18 +1,18 @@
-# Console reader with a Raspberry Pi Pico
+# ConsoleRepair Toolkit
 
 [Español](README.md)
 
-Windows app that flashes a Raspberry Pi Pico and reads diagnostics from the console you choose:
+Windows app to diagnose and repair consoles. It has three sections:
 
-- **PS5:** error history, over UART.
-- **Xbox Series X and Series S:** boot (POST) codes, over I2C.
-- **Other devices:** 3.3 V UART at any speed.
+- **UART reader:** flashes a Raspberry Pi Pico and reads the PS5 error history, the Xbox Series X and Series S boot (POST) codes over I2C, or other devices over 3.3 V UART.
+- **HDMI port:** reference readings for PS5, PS4, PS3 and Xbox, and how to build an adapter to measure it.
+- **Controller tester:** tests for PlayStation and Xbox controllers, and stick calibration for DualSense and DualShock 4.
 
-It also shows **reference readings for the HDMI port** of PS5, PS4, PS3 and Xbox, and how to build an adapter to measure it. It includes a **controller tester** too, with stick calibration for DualSense and DualShock 4.
+It used to be called PicoConsolas. The program (`PicoConsolas.exe`) and this repository keep that name so that auto-update keeps working.
 
 The app is available in Spanish and English. It asks for your language the first time, and you can change it with **Idioma / Language**.
 
-![App window](docs/screenshot.png)
+![Home screen](docs/inicio-en.png)
 
 > [!WARNING]
 > **Beta: not yet tested with a real console.** On a real Raspberry Pi Pico, flashing, switching modes, the self-test and sending and receiving over UART work; reading codes from a console has only passed simulated tests.
@@ -57,7 +57,7 @@ The boards come from parts sellers and forums, not from Sony. Before soldering, 
 
 ## Usage
 
-1. Download the zip from the [latest release](https://github.com/NosabeYT1/PicoConsolas/releases), extract it, open `PicoConsolas.exe` and choose the console.
+1. Download the zip from the [latest release](https://github.com/NosabeYT1/PicoConsolas/releases), extract it, open `PicoConsolas.exe`, go to **UART reader** and choose the console.
 2. Hold BOOTSEL, plug the Pico in over USB, then release. Press **Flash Pico**.
    The app downloads MicroPython 1.29.0 from micropython.org and checks its SHA-256 hash.
 3. Press **Download codes** once to see the descriptions.
@@ -65,7 +65,9 @@ The boards come from parts sellers and forums, not from Sony. Before soldering, 
    - **PS5:** leave it in standby with the power supply plugged in, and press **Read errors**.
    - **Xbox:** turn it on. Codes appear on their own.
 
-To switch consoles, just choose another option; there is no need to flash again.
+To switch consoles, just choose another option; there is no need to flash again. The **← Home** button, at the top left of every section, goes back to the main menu without disconnecting the Pico.
+
+![UART reader](docs/screenshot.png)
 
 ### Testing the Pico and the wires
 
@@ -81,7 +83,7 @@ If you flashed the Pico with version 1.4, press **Update the Pico** first.
 > **NEVER CONNECT IT WHILE THE CONSOLE IS ON!**
 > Not for any reason. Turning it off is not enough: unplug it and remove every cable. You can damage the tester and the console.
 
-Press **HDMI port**. You do not need the Pico: the app shows the normal diode-mode value of each pin so you can compare it with your tester, and what to check if it reads short, open or different.
+On the home screen, press **HDMI port**. You do not need the Pico: the app shows the normal diode-mode value of each pin so you can compare it with your tester, and what to check if it reads short, open or different.
 
 ![Reference readings for a PS5 HDMI port](docs/hdmi-en.png)
 
@@ -92,7 +94,7 @@ Press **HDMI port**. You do not need the Pico: the app shows the normal diode-mo
 
 ### Testing and calibrating controllers
 
-Press **Controller tester** and connect the controller. You do not need the Pico.
+On the home screen, press **Controller tester** and connect the controller. You do not need the Pico.
 
 ![Controller tester with sample data](docs/mando-en.png)
 
@@ -114,7 +116,7 @@ Press **Controller tester** and connect the controller. You do not need the Pico
 
 ### Updating the app
 
-When it opens, the app asks GitHub whether there is a new version. If there is, **New:** and its number appear at the bottom left. Nothing is downloaded until you press it and accept: the app then downloads the file, checks its SHA-256 hash, replaces the `.exe` and restarts. You can also press the version number to check at any time.
+When it opens, the app asks GitHub whether there is a new version. If there is, **New:** and its number appear at the top right of the home screen. Nothing is downloaded until you press it and accept: the app then downloads the file, checks its SHA-256 hash, replaces the `.exe` and restarts. You can also press the version number to check at any time.
 
 - It works from version 1.7. If you have an older one, download the new one by hand once.
 - The previous version stays as `PicoConsolas.exe.anterior` until the new one opens correctly. If the new one does not open, remove `.anterior` from the name to go back.
