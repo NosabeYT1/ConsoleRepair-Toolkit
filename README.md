@@ -8,6 +8,8 @@ App de Windows que flashea una Raspberry Pi Pico y lee el diagnóstico de la con
 - **Xbox Series X y Series S:** códigos de arranque (POST), por I2C.
 - **Otros equipos:** UART de 3.3 V a la velocidad que quieras.
 
+También muestra **medidas de referencia del puerto HDMI** de PS5, PS4, PS3 y Xbox, y cómo armar un adaptador para medirlo.
+
 La app está en español e inglés. Te pregunta el idioma la primera vez y puedes cambiarlo con **Idioma / Language**.
 
 ![Ventana de la app con datos de ejemplo](docs/captura.png)
@@ -34,9 +36,24 @@ Todos los modos usan los mismos tres pines de la Pico. Elige el modo **antes** d
 
 - Conecta solo señales y GND. **Nunca** unas 3V3, VSYS ni VBUS de la Pico con la consola.
 - Solo señales de 3.3 V. Mide antes de conectar.
-- Los puntos cambian según la placa (EDM-0xx en PS5). Pulsa **Ver los puntos** para ver la foto de tu modelo. Acércala con la rueda del ratón y arrástrala para moverla.
+- Los puntos cambian según la placa (EDM-0xx en PS5). Pulsa **Ver los puntos** para ver la foto de tu modelo; [abajo](#qué-ps5-tengo) se explica cómo reconocerlo. Acércala con la rueda del ratón y arrástrala para moverla.
 - EDM-051/052: las guías no coinciden en cuál es TX y cuál RX. Si no responde, intercambia esos dos cables.
 - No hay foto de la PS5 Pro porque no encontré una fuente confiable.
+
+## ¿Qué PS5 tengo?
+
+La etiqueta de la consola, en la parte inferior cuando está en vertical, lleva un código CFI. Sirve de orientación:
+
+| Etiqueta | Consola | Placa probable |
+|---|---|---|
+| CFI-10xx | Original | EDM-010 |
+| CFI-11xx | Original | EDM-020 |
+| CFI-12xx | Original | EDM-030 a 034 |
+| CFI-20xx | Slim | EDM-040 o 041 |
+| CFI-21xx o posterior | Slim | Sin confirmar; en una Slim reciente se ha visto la EDM-051 |
+| CFI-70xx | Pro | Sin confirmar; no hay foto |
+
+Las placas vienen de vendedores de repuestos y foros, no de Sony. Antes de soldar, busca el `EDM-0xx` impreso en la placa: si no coincide con la tabla, vale el de la placa.
 
 ## Uso
 
@@ -58,6 +75,18 @@ Si llega voltaje a los pines, la Pico no envía nada. La prueba no revisa el cab
 
 Si flasheaste la Pico con la versión 1.4, pulsa antes **Actualizar la Pico**.
 
+### Revisar el puerto HDMI
+
+Pulsa **Puerto HDMI**. No hace falta la Pico: la app muestra el valor normal de cada pin en modo diodo para que lo compares con tu tester, y qué revisar si sale en corto, abierto o distinto.
+
+![Medidas de referencia del puerto HDMI de una PS5](docs/hdmi.png)
+
+- Está en el orden de los testers de inserción USB-C de 24 contactos, como el MECHANIC. **Armar el adaptador** muestra cómo unir una clavija HDMI con una placa USB-C.
+- Mide siempre con la consola **desconectada de la corriente y sin cables**.
+- Los valores son de la comunidad y de una sola consola por modelo. Otro tester o multímetro puede dar algo distinto: si puedes, compara con una consola igual que funcione.
+- El adaptador del diagrama todavía no se ha probado con un tester y una consola reales.
+- Un puerto con medidas normales todavía puede fallar por el chip HDMI.
+
 El `.exe` no está firmado, así que Windows puede mostrar una advertencia al abrirlo. También puedes compilarlo tú.
 
 ## Compilar
@@ -66,13 +95,13 @@ Ejecuta `compilar.bat`. Usa el compilador que ya trae Windows y crea `PicoConsol
 
 | Carpeta | Contenido |
 |---|---|
-| `app/` | Ventana, textos en inglés (`Idioma.cs`) y puntos de cada placa (`Puntos.cs`) |
+| `app/` | Ventana, textos en inglés (`Idioma.cs`), puntos de cada placa (`Puntos.cs`) y medidas HDMI (`Hdmi.cs`) |
 | `firmware/` | Programa de la Pico, en MicroPython |
 | `pruebas/` | `probar.bat CARPETA` prueba la app y guarda capturas (necesita internet); `prueba_firmware.py` prueba el firmware con Python |
 
 ## Cómo ayudar
 
-Lo más útil es probarlo con hardware real. Abre un issue con el modelo de la consola, el de la placa, la Pico que usaste y el reporte que guarda la app. También sirven fotos propias y nítidas de los puntos de EDM-030, EDM-051/052 y PS5 Pro.
+Lo más útil es probarlo con hardware real. Abre un issue con el modelo de la consola, el de la placa, la Pico que usaste y el reporte que guarda la app. También sirven fotos propias y nítidas de los puntos de EDM-03x, EDM-051/052 y PS5 Pro.
 
 ## Créditos y licencia
 
@@ -80,6 +109,7 @@ El código usa la licencia [MIT](LICENSE). Lo de otras personas está en [THIRD_
 
 - La lectura de Xbox se basa en [PicoDurangoPOST](https://github.com/xboxoneresearch/PicoDurangoPOST), del Xbox One Research Project. Su esquema, de ACE Console Repairs, va incluido.
 - Fotos: [iFixit](https://www.ifixit.com) (CC BY-NC-SA 3.0), [ConsoleServiceTool](https://consoleservicetool.com) y [Console Therapy](https://consoletherapy.co.uk). La app las carga de su sitio y las guarda en `datos/`.
+- Medidas HDMI: [GPadTester](https://gpadtester.com/guides/console-hdmi-diode-test), contrastadas con [Tech Tunnel](https://www.techtunnel.co.nz/blogs/news/ps5-hdmi-diode-mode-measurements-repair-reference-guide), [TronicsFix](https://www.tronicsfixforum.com/t/ps5-hdmi-no-signal/17231) y [XiRepair](https://www.xirepair.com/xbox-series-s-hdmi-port-replacement/).
 - Descripciones de códigos: [uartcodes.com](https://uartcodes.com) y [errors.xboxresearch.com](https://errors.xboxresearch.com). Son aportes de la comunidad, no datos oficiales.
 
 Proyecto no oficial, sin relación con Sony, Microsoft ni Raspberry Pi.

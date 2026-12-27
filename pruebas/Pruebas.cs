@@ -188,14 +188,16 @@ namespace PicoConsolas
         // Cada texto que el codigo pide traducir debe estar en Idioma.cs.
         static void Traducciones()
         {
-            foreach (var f in new[] { "Ventana.cs", "Nucleo.cs" })
+            foreach (var f in new[] { "Ventana.cs", "Nucleo.cs", "Hdmi.cs" })
                 foreach (Match m in Regex.Matches(File.ReadAllText(Path.Combine("app", f)), "\\bT\\(\"((?:[^\"\\\\]|\\\\.)*)\"\\)"))
                 {
                     var t = Regex.Unescape(m.Groups[1].Value);
                     if (!Idioma.Tiene(t)) throw new Exception("FALLA: sin traducir en " + f + ": " + t);
                 }
             foreach (var p in Placa.Todas.Concat(Placa.Todas.Where(x => x.Respaldo != null).Select(x => x.Respaldo)))
-                if (!Idioma.Tiene(p.Nota)) throw new Exception("FALLA: nota sin traducir: " + p.Nota);
+                if (!Idioma.Tiene(p.Nota) || (p.Modelos != null && !p.Modelos.StartsWith("CFI-") && !Idioma.Tiene(p.Modelos))) throw new Exception("FALLA: nota sin traducir: " + p.Nota);
+            foreach (var t in ConsolaHdmi.Todas.Select(x => x.Nota).Concat(Enumerable.Range(1, 19).Select(PinHdmi.Funcion)))
+                if (!Idioma.Tiene(t)) throw new Exception("FALLA: texto de HDMI sin traducir: " + t);
             Console.WriteLine("ok  textos traducidos");
         }
 
@@ -228,7 +230,7 @@ namespace PicoConsolas
             Boton(v, "idiomaEs");
             Check(Textos(v.Win).SequenceEqual(antes), "vuelve al espanol completo");
             v.Win.Close();
-            var raros = Idioma.Faltan.Except(new[] { "PlayStation 5", "Xbox Series X", "Xbox Series S", "AARDVARK", "+", "−" }).ToList();
+            var raros = Idioma.Faltan.Except(new[] { "PlayStation 5", "Xbox Series X", "Xbox Series S", "AARDVARK", "+", "−" }).Where(x => !x.StartsWith("CFI-")).ToList();
             Check(raros.Count == 0, "sin textos por traducir " + string.Join(" | ", raros));
         }
 
@@ -238,6 +240,57 @@ namespace PicoConsolas
             var fin = DateTime.UtcNow.AddSeconds(6);
             while (Aviso(v) != titulo && DateTime.UtcNow < fin) Turno(v);
             Check(Aviso(v) == titulo, que);
+        }
+
+        // Las tablas, puestas en el orden del tester, deben dar lo publicado por la fuente.
+        static void MedidasHdmi()
+        {
+            var usados = Enumerable.Range(1, 19).Select(PinHdmi.EnTester).ToList();
+            Check(usados.Distinct().Count() == 19 && Enumerable.Range(1, 19).All(p => PinHdmi.DeTester(PinHdmi.EnTester(p)) == p), "cada pin HDMI tiene su contacto");
+            Check(string.Join(",", Enumerable.Range(1, 24).Except(usados)) == "1,12,13,23,24", "GND y contacto libre del tester");
+            foreach (var c in ConsolaHdmi.Todas)
+            {
+                Check(c.Pines.Length == 19 && c.Pines.All(x => x == "OL" || Regex.IsMatch(x, @"^0\.\d\d$")) && Enumerable.Range(1, 19).All(p => PinHdmi.EsGnd(p) == (c.Pines[p - 1] == "0.07")), "tabla HDMI " + c.Nombre);
+            }
+            Func<string, string> tester = n => string.Join(" ", Enumerable.Range(1, 24).Select(i => PinHdmi.DeTester(i)).Select(p => p == 0 ? "GND" : p < 0 ? "OL" : ConsolaHdmi.Todas.First(c => c.Nombre == n).Pines[p - 1]));
+            Check(tester("Series X") == "GND 0.80 0.07 0.80 0.80 0.07 0.80 0.80 0.07 0.80 0.80 GND GND 0.07 0.80 0.66 0.60 0.66 0.68 0.07 0.65 0.70 OL GND", "orden de la Series X como en el tester");
+            Check(tester("One X") == "GND 0.66 0.07 0.68 0.68 0.07 0.66 0.77 0.07 0.76 0.66 GND GND 0.07 0.65 0.64 0.57 0.66 0.69 0.07 0.64 0.70 OL GND", "orden de la One X como en el tester");
+        }
+
+        static void VentanaHdmi(string dir)
+        {
+            foreach (var ingles in new[] { false, true })
+            {
+                var v = new Ventana { Animar = false };
+                v.Win.Show(); Boton(v, ingles ? "idiomaEn" : "idiomaEs");
+                string l = ingles ? "en-" : "";
+                foreach (var modo in new[] { 0, 1, 2 })
+                {
+                    v.CambiarModo(modo); Boton(v, "hdmi");
+                    var elegida = ((System.Windows.Controls.WrapPanel)v.Win.FindName("hdmiConsolas")).Children.OfType<System.Windows.Controls.RadioButton>().Single(r => r.IsChecked == true);
+                    Check(v.Hdmi.Abierta && (string)elegida.Content == new[] { "PS5", "Series X", "Series S" }[modo], "HDMI abre en la consola elegida " + modo);
+                    if (modo == 0) Foto(v, Path.Combine(dir, l + "hdmi.png"));
+                    Boton(v, "cerrarHdmi"); Check(!v.Hdmi.Abierta, "cerrar HDMI");
+                }
+                Boton(v, "hdmi");
+                var consolas = ((System.Windows.Controls.WrapPanel)v.Win.FindName("hdmiConsolas")).Children;
+                Check(consolas.Count == ConsolaHdmi.Todas.Length, "todas las consolas en la lista");
+                foreach (System.Windows.Controls.RadioButton r in consolas)
+                {
+                    r.IsChecked = true;
+                    for (int p = 1; p <= 19; p++) { v.Hdmi.ElegirPin(p); if (ingles) foreach (var t in Textos(v.Win)) if (Regex.IsMatch(t, "[áéíóúñ¿]") && t != "Español") throw new Exception("FALLA: HDMI sin traducir: " + t); }
+                }
+                ((System.Windows.Controls.RadioButton)consolas[0]).IsChecked = true;
+                v.Hdmi.ElegirPin(15);
+                v.Win.Width = v.Win.MinWidth; v.Win.Height = v.Win.MinHeight;
+                Foto(v, Path.Combine(dir, l + "hdmi-minimo.png")); if (ingles) SinEspanol(v, "HDMI medidas");
+                Boton(v, "hdmiVista"); Foto(v, Path.Combine(dir, l + "hdmi-adaptador.png")); if (ingles) SinEspanol(v, "HDMI adaptador");
+                Check(Visible(v, "hdmiAdaptador") && !Visible(v, "hdmiMedidas"), "diagrama del adaptador");
+                v.Win.Close();
+            }
+            Check(Idioma.Faltan.All(t => !Regex.IsMatch(t, "HDMI|pin|tester")), "HDMI sin textos por traducir");
+            Idioma.Ingles = false;
+            File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "datos", "idioma.txt"), "es");
         }
 
         static void Autoprueba(string dir)
@@ -297,6 +350,7 @@ namespace PicoConsolas
             System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
             Idiomas(dir);
             Autoprueba(dir);
+            VentanaHdmi(dir);
             var v = new Ventana { Animar = false };
             v.Win.Show();
             v.Db.LoadPs5("<errorCodes><errorCode><ErrorCode>80050000</ErrorCode><Description>Ejemplo: fallo en el regulador del APU. Revisa cortos en los condensadores del lado del APU.</Description></errorCode></errorCodes>");
@@ -306,8 +360,8 @@ namespace PicoConsolas
             Foto(v, Path.Combine(dir, "ps5-datos.png"));
             using (var w = new System.Net.WebClient { Encoding = Encoding.UTF8 })
             {
-                w.Headers["User-Agent"] = "PicoConsolas/1.5"; var x = w.DownloadString(ErrorDb.XboxUrl);
-                w.Headers["User-Agent"] = "PicoConsolas/1.5"; var p = w.DownloadString(ErrorDb.Ps5Url);
+                w.Headers["User-Agent"] = "PicoConsolas/1.6"; var x = w.DownloadString(ErrorDb.XboxUrl);
+                w.Headers["User-Agent"] = "PicoConsolas/1.6"; var p = w.DownloadString(ErrorDb.Ps5Url);
                 v.Db.LoadXbox(x); v.Db.LoadPs5(p);
             }
             Console.WriteLine("listas reales: PS5 " + v.Db.Ps5Count + ", Xbox " + v.Db.XboxCount);
@@ -325,12 +379,16 @@ namespace PicoConsolas
             v.CambiarModo(2); v.AbrirPuntos(); Esperar(v, "Series S"); Foto(v, Path.Combine(dir, "puntos-s.png")); Boton(v, "fotoTodo"); Foto(v, Path.Combine(dir, "puntos-s-todo.png"));
             v.CambiarModo(0); v.AbrirPuntos();
             var tabs = (System.Windows.Controls.StackPanel)v.Win.FindName("pestanas");
+            Check(tabs.Children.Count == 4 && Placa.Todas.All(p => p.Xbox == (p.Modelos == null)), "cada placa de PS5 dice sus modelos CFI");
             for (int i = 0; i < tabs.Children.Count; i++)
             {
                 ((System.Windows.Controls.RadioButton)tabs.Children[i]).IsChecked = true;
                 Esperar(v, Placa.Todas.Where(x => !x.Xbox).ElementAt(i).Nombre);
                 Foto(v, Path.Combine(dir, "puntos-ps5-" + i + ".png"));
             }
+            double w0 = v.Win.Width, h0 = v.Win.Height;
+            v.Win.Width = v.Win.MinWidth; v.Win.Height = v.Win.MinHeight; ((System.Windows.Controls.RadioButton)tabs.Children[0]).IsChecked = true; Esperar(v, "EDM-010 / 020"); Foto(v, Path.Combine(dir, "puntos-minimo.png"));
+            v.Win.Width = w0; v.Win.Height = h0;
             ((FrameworkElement)v.Win.FindName("puntos")).Visibility = Visibility.Collapsed;
             v.CambiarModo(3); Foto(v, Path.Combine(dir, "uart.png"));
             v.CambiarModo(0); v.Win.Width = v.Win.MinWidth; v.Win.Height = v.Win.MinHeight;
@@ -345,6 +403,7 @@ namespace PicoConsolas
             {
                 Traducciones();
                 Marcas();
+                MedidasHdmi();
                 Check(Ps5Log.ParseCode("OK 00000000 80C00140 1234 FF:3A") == "80C00140", "codigo PS5");
                 Check(Ps5Log.ParseCode("OK 00000000 FFFFFFFF FFFFFFFF:00") == null, "ranura vacia");
                 Check(Ps5Log.ParseCode("NG E0000003:4A") == null, "respuesta NG");

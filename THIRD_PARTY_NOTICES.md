@@ -34,6 +34,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+**Medidas del puerto HDMI / HDMI port readings** — https://gpadtester.com/guides/console-hdmi-diode-test
+
+- `app/Hdmi.cs`: valores publicados por GPadTester, sin licencia abierta conocida; solo se usan los números / values published by GPadTester, no known open license; only the numbers are used.
+
 ## No incluido: la app lo descarga de su origen / Not included: the app downloads it from its source
 
 | Qué / What | Origen / Source | Licencia / License |

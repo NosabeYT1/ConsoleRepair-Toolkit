@@ -124,6 +124,8 @@ namespace PicoConsolas
             El<Button>("fotoMenos").Click += (s, e) => visor.Zoom(1 / 1.4);
             El<Button>("fotoPuntos").Click += (s, e) => visor.VerPuntos();
             El<Button>("fotoTodo").Click += (s, e) => visor.VerTodo();
+            hdmi = new VistaHdmi(Win, Navegar, () => El<Button>("hdmi").Focus());
+            El<Button>("hdmi").Click += (s, e) => AbrirHdmi();
             avisoSi.Click += (s, e) => CerrarAviso(true);
             avisoNo.Click += (s, e) => CerrarAviso(false);
             Win.PreviewKeyDown += (s, e) =>
@@ -131,6 +133,7 @@ namespace PicoConsolas
                 if (e.Key != Key.Escape) return;
                 if (El<Grid>("idiomas").IsVisible) { e.Handled = true; if (idiomaElegido) CerrarIdiomas(); }
                 else if (aviso != null) { e.Handled = true; CerrarAviso(false); }
+                else if (hdmi.Abierta) { e.Handled = true; hdmi.Cerrar(); }
                 else if (El<Grid>("puntos").IsVisible) { e.Handled = true; CerrarPuntos(); }
             };
             Win.SourceInitialized += (s, e) => BarraOscura();
@@ -407,6 +410,11 @@ namespace PicoConsolas
         static void Texto(Canvas c, string t, double x, double y, double size, Brush b, bool fuerte)
         { Poner(c, new TextBlock { Text = t, FontSize = size, Foreground = b, FontWeight = fuerte ? FontWeights.SemiBold : FontWeights.Normal }, x, y); }
 
+        // ------------------------------------------------------------ puerto HDMI
+        readonly VistaHdmi hdmi;
+        public VistaHdmi Hdmi { get { return hdmi; } }
+        public void AbrirHdmi() { hdmi.Abrir(modo == 0 ? "PS5" : modo == 1 ? "Series X" : modo == 2 ? "Series S" : null); }
+
         // ------------------------------------------------------------ fotos de los puntos
         Placa placa;
         readonly Visor visor;
@@ -422,12 +430,21 @@ namespace PicoConsolas
             var tabs = El<StackPanel>("pestanas");
             tabs.Children.Clear();
             El<TextBlock>("puntosGuia").Text = modo == 0
-                ? T("El modelo (EDM-0xx) está impreso en la placa. Elige el tuyo.")
+                ? T("Mira el CFI en la etiqueta, en la parte inferior de la consola en vertical. Antes de soldar, confirma el EDM-0xx impreso en la placa: si no coinciden, vale el de la placa. Para la PS5 Pro (CFI-70xx) no hay foto.")
                 : T("La consola se conecta por el conector AARDVARK, de cuatro contactos.");
             foreach (var p in Placa.Todas.Where(x => x.Xbox == IsXbox))
             {
                 var cual = p;
-                var r = new RadioButton { Content = p.Nombre, GroupName = "placa", Style = (Style)Win.FindResource("Pestana") };
+                object rotulo = p.Nombre;
+                if (p.Modelos != null)
+                {
+                    var dos = new StackPanel();
+                    dos.Children.Add(new TextBlock { Text = p.Nombre, FontWeight = FontWeights.SemiBold });
+                    dos.Children.Add(new TextBlock { Text = T(p.Modelos), FontSize = 12 });
+                    rotulo = dos;
+                }
+                var r = new RadioButton { Content = rotulo, GroupName = "placa", Style = (Style)Win.FindResource("Pestana") };
+                if (p.Modelos != null) System.Windows.Automation.AutomationProperties.SetName(r, p.Nombre + ", " + T(p.Modelos));
                 r.Checked += (s, e) => MostrarPlaca(cual);
                 tabs.Children.Add(r);
                 if (p.SoloModo == modo || (modo == 0 && tabs.Children.Count == 1)) r.IsChecked = true;
@@ -494,7 +511,7 @@ namespace PicoConsolas
             byte[] data;
             using (var w = new WebClient())
             {
-                w.Headers[HttpRequestHeader.UserAgent] = "Mozilla/5.0 PicoConsolas/1.5";
+                w.Headers[HttpRequestHeader.UserAgent] = "Mozilla/5.0 PicoConsolas/1.6";
                 data = await w.DownloadDataTaskAsync(p.Url);
             }
             if (Uf2.Sha(data) == p.Sha256) // solo se guarda la foto ya revisada
@@ -974,7 +991,7 @@ namespace PicoConsolas
                     string text;
                     using (var w = new WebClient { Encoding = Encoding.UTF8 })
                     {
-                        w.Headers[HttpRequestHeader.UserAgent] = "PicoConsolas/1.5";
+                        w.Headers[HttpRequestHeader.UserAgent] = "PicoConsolas/1.6";
                         text = await w.DownloadStringTaskAsync(ps ? ErrorDb.Ps5Url : ErrorDb.XboxUrl);
                     }
                     if (ps) Db.LoadPs5(text); else Db.LoadXbox(text); // valida antes de guardar

@@ -22,6 +22,7 @@ namespace PicoConsolas
     {
         public string Nombre, Archivo, Url, Sha256, Autor, Pagina, Nota;
         public string Guia, GuiaPagina;         // de donde sale la posicion de los puntos, si no es de la misma foto
+        public string Modelos;                  // PS5: etiquetas CFI que suelen llevar esta placa (segun vendedores de repuestos y foros, no Sony)
         public bool Xbox, Incluida;
         public int SoloModo = -1;
         public Int32Rect Recorte, Foco;         // zona util de la foto y zona que se ve al abrir
@@ -76,25 +77,22 @@ namespace PicoConsolas
                 "Conector J404, marcado «DEBUG SMBUS», en la cara del SSD. La foto está girada para que se lea lo impreso.",
                 Esquema(new Int32Rect(612, 0, 556, 320)), new Marca(3564, 246, -74, 34), new Marca(3564, 306, -74, -30), new Marca(3445, 306, 78, -24));
             s.SoloModo = 2; s.Girar = true;
-            var e30 = DeGuia("EDM-030", "EDM_03x_UART.png", "eaeb042f3fcb1d56c300ef10cc7c76c0af72f86d33da038118b87ec25f1bbc9d", Igual);
+            var e30 = DeGuia("EDM-03x", "EDM_03x_UART.png", "eaeb042f3fcb1d56c300ef10cc7c76c0af72f86d33da038118b87ec25f1bbc9d", Igual);
             e30.Foco = new Int32Rect(200, 200, 600, 320);
-            return new[]
-            {
-                DeIfixit("EDM-010 / 020", "KuOg61TARBtTJiee", "862cea8ddef37d485ee2f7af6e3930747e51f3eefd188115307b875b502c6b18", "Teardown/PlayStation+5+Teardown/138280",
-                    new Int32Rect(500, 400, 2800, 2100), new Int32Rect(690, 880, 800, 430), new Size(17, 17), "Son los tres puntos de la columna derecha, junto al módulo Wi-Fi.",
-                    DeGuia("EDM-010 / 020", "EDM_010_020_UART.png", "585f82688bd20e1c6bf153ce802b5d77d7c29d0f634f5a2d6e3afe5b9b975c2a", Igual),
-                    new Marca(953, 1147, 76, 34), new Marca(953, 1093, 76, 0), new Marca(953, 1040.5, 76, -34)),
-                e30,
-                DeIfixit("EDM-040", "mWMDIgvy1v2egqKH", "0e6a4371ec35691feec74b9c20c7741e2b545a5b98c1767531c9721338dfba00", "Guide/How+to+Apply+Liquid+Metal+in+a+PlayStation+5+Slim/170504",
-                    new Int32Rect(0, 700, 2400, 1750), new Int32Rect(0, 1220, 800, 450), new Size(17, 17), "La foto es de una PS5 Slim con esta misma disposición. Compara que tu placa se vea igual antes de soldar.",
-                    DeGuia("EDM-040", "EDM_04x_UART.png", "e12134c8f52d68ec3ad2ea1df42bb564d5ca08878f94ee79cfe41087d5733cf4", Igual),
-                    new Marca(255, 1424, -44, -62), new Marca(196, 1424, -44, 14), new Marca(313, 1482, 0, 58)),
-                new Placa { Nombre = "EDM-051 / 052", Archivo = "EDM-050.jpg", Url = "https://consoletherapy.co.uk/wp-content/uploads/2026/12/EDM-050.jpg", Sha256 = "cbb88d64faba7c93e1a7f00dbf92d1d53cd591f355a1d210fa72b4fa9181d3ad",
-                    Autor = "Console Therapy", Pagina = "https://consoletherapy.co.uk/support/how-to-repair-a-faulty-ps5-with-uart/",
-                    Nota = "Sin confirmar: otra guía usa en estas placas los puntos de la EDM-040, con TX y RX al revés. Si no hay respuesta, intercambia esos dos cables.",
-                    Gp0 = Gris, Gp1 = Rojo, Gnd = Negro, A0 = "RX", A1 = "TX", AGnd = "GND" },
-                x, s,
-            };
+            var e10 = DeIfixit("EDM-010 / 020", "KuOg61TARBtTJiee", "862cea8ddef37d485ee2f7af6e3930747e51f3eefd188115307b875b502c6b18", "Teardown/PlayStation+5+Teardown/138280",
+                new Int32Rect(500, 400, 2800, 2100), new Int32Rect(690, 880, 800, 430), new Size(17, 17), "Son los tres puntos de la columna derecha, junto al módulo Wi-Fi.",
+                DeGuia("EDM-010 / 020", "EDM_010_020_UART.png", "585f82688bd20e1c6bf153ce802b5d77d7c29d0f634f5a2d6e3afe5b9b975c2a", Igual),
+                new Marca(953, 1147, 76, 34), new Marca(953, 1093, 76, 0), new Marca(953, 1040.5, 76, -34));
+            var e40 = DeIfixit("EDM-04x", "mWMDIgvy1v2egqKH", "0e6a4371ec35691feec74b9c20c7741e2b545a5b98c1767531c9721338dfba00", "Guide/How+to+Apply+Liquid+Metal+in+a+PlayStation+5+Slim/170504",
+                new Int32Rect(0, 700, 2400, 1750), new Int32Rect(0, 1220, 800, 450), new Size(17, 17), "La foto es de una PS5 Slim con esta misma disposición. Compara que tu placa se vea igual antes de soldar.",
+                DeGuia("EDM-04x", "EDM_04x_UART.png", "e12134c8f52d68ec3ad2ea1df42bb564d5ca08878f94ee79cfe41087d5733cf4", Igual),
+                new Marca(255, 1424, -44, -62), new Marca(196, 1424, -44, 14), new Marca(313, 1482, 0, 58));
+            var e51 = new Placa { Nombre = "EDM-051 / 052", Archivo = "EDM-050.jpg", Url = "https://consoletherapy.co.uk/wp-content/uploads/2026/12/EDM-050.jpg", Sha256 = "cbb88d64faba7c93e1a7f00dbf92d1d53cd591f355a1d210fa72b4fa9181d3ad",
+                Autor = "Console Therapy", Pagina = "https://consoletherapy.co.uk/support/how-to-repair-a-faulty-ps5-with-uart/",
+                Nota = "Sin confirmar: otra guía usa en estas placas los puntos de la EDM-040, con TX y RX al revés. Si no hay respuesta, intercambia esos dos cables.",
+                Gp0 = Gris, Gp1 = Rojo, Gnd = Negro, A0 = "RX", A1 = "TX", AGnd = "GND" };
+            e10.Modelos = "CFI-10xx / 11xx"; e30.Modelos = "CFI-12xx"; e40.Modelos = "CFI-20xx · Slim"; e51.Modelos = "Slim reciente";
+            return new[] { e10, e30, e40, e51, x, s };
         }
 
         // Recorta y gira la foto. Se puede llamar desde cualquier hilo.

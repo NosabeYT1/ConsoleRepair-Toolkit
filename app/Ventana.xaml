@@ -110,6 +110,21 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <Style x:Key="Contacto" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource Texto}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="6" Padding="4,3"><ContentPresenter/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.8"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style x:Key="Icono" TargetType="Path">
       <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
       <Setter Property="StrokeThickness" Value="1.8"/>
@@ -194,8 +209,9 @@
 
     <!-- Lateral: que consola y que Pico -->
     <Border Background="{DynamicResource Lateral}" Padding="16,22,16,16">
-      <DockPanel LastChildFill="False">
-        <StackPanel DockPanel.Dock="Top">
+      <Grid>
+        <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel>
           <TextBlock Text="¿Qué vas a leer?" FontFamily="{StaticResource Titulo}" FontSize="20" FontWeight="SemiBold" Margin="8,0,0,14"/>
           <RadioButton x:Name="modo0" Style="{StaticResource Tarjeta}" GroupName="modo">
             <StackPanel Orientation="Horizontal">
@@ -221,15 +237,21 @@
               <StackPanel VerticalAlignment="Center"><TextBlock Text="Otro equipo" FontWeight="SemiBold"/><TextBlock Text="UART de 3.3 V, velocidad libre" FontSize="12"/></StackPanel>
             </StackPanel>
           </RadioButton>
-        </StackPanel>
+          <Button x:Name="hdmi" Style="{StaticResource Discreto}" HorizontalAlignment="Left" Padding="12,8">
+            <StackPanel Orientation="Horizontal">
+              <Path Style="{StaticResource Icono}" Stroke="{DynamicResource Tenue}" Data="M2,10 L26,10 L26,17 L21,22 L7,22 L2,17 Z M8,15 L20,15"/>
+              <StackPanel VerticalAlignment="Center"><TextBlock Text="Puerto HDMI" FontWeight="SemiBold"/><TextBlock Text="Medidas de referencia" FontSize="12"/></StackPanel>
+            </StackPanel>
+          </Button>
+        </StackPanel></ScrollViewer>
 
-        <StackPanel DockPanel.Dock="Bottom" Margin="8,12,8,0">
+        <StackPanel Grid.Row="2" Margin="8,12,8,0">
           <TextBlock x:Name="bases" Foreground="{DynamicResource Tenue}" FontSize="12" TextWrapping="Wrap"/>
           <Button x:Name="actualizar" Style="{StaticResource Discreto}" Content="Actualizar códigos" HorizontalAlignment="Left" Margin="-10,0,0,0" Padding="10,6"/>
           <Button x:Name="idioma" Style="{StaticResource Discreto}" Content="Idioma / Language" HorizontalAlignment="Left" Margin="-10,-2,0,-6" Padding="10,6"/>
         </StackPanel>
 
-        <Border DockPanel.Dock="Bottom" Background="{DynamicResource Panel}" CornerRadius="12" Padding="14">
+        <Border Grid.Row="1" Background="{DynamicResource Panel}" CornerRadius="12" Padding="14">
           <StackPanel>
             <StackPanel Orientation="Horizontal">
               <Ellipse x:Name="picoPunto" Width="10" Height="10" Fill="{DynamicResource Tenue}" Margin="0,1,9,0"/>
@@ -242,7 +264,7 @@
             <Button x:Name="flashear" Content="Flashear Pico"/>
           </StackPanel>
         </Border>
-      </DockPanel>
+      </Grid>
     </Border>
 
     <!-- Principal -->
@@ -362,10 +384,10 @@
       <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Linea}" BorderThickness="1" CornerRadius="16" Margin="36,28" Padding="22,18">
         <DockPanel>
           <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-            <Button x:Name="cerrarPuntos" DockPanel.Dock="Right" Content="Cerrar"/>
+            <Button x:Name="cerrarPuntos" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="16,0,0,0" Content="Cerrar"/>
             <StackPanel>
               <TextBlock Text="Puntos de soldadura" FontFamily="{StaticResource Titulo}" FontSize="20" FontWeight="SemiBold"/>
-              <TextBlock x:Name="puntosGuia" Foreground="{DynamicResource Tenue}" FontSize="13" Margin="0,2,0,0"/>
+              <TextBlock x:Name="puntosGuia" TextWrapping="Wrap" LineHeight="18" Foreground="{DynamicResource Tenue}" FontSize="13" Margin="0,2,0,0"/>
             </StackPanel>
           </DockPanel>
           <StackPanel x:Name="pestanas" DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12"/>
@@ -390,6 +412,65 @@
               <TextBlock x:Name="fotoAviso" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="440" Foreground="{DynamicResource Tenue}"/>
             </Grid>
           </Border>
+        </DockPanel>
+      </Border>
+    </Grid>
+
+    <!-- Medidas del puerto HDMI -->
+    <Grid x:Name="cajaHdmi" Grid.ColumnSpan="2" Background="#D90B161A" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle">
+      <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Linea}" BorderThickness="1" CornerRadius="16" Margin="36,28" Padding="22,18">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Button x:Name="cerrarHdmi" DockPanel.Dock="Right" Content="Cerrar" VerticalAlignment="Top" Margin="8,0,0,0"/>
+            <Button x:Name="hdmiVista" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="16,0,0,0"/>
+            <StackPanel>
+              <TextBlock Text="Diagnóstico del puerto HDMI" FontFamily="{StaticResource Titulo}" FontSize="20" FontWeight="SemiBold"/>
+              <TextBlock x:Name="hdmiGuia" TextWrapping="Wrap" LineHeight="18" Foreground="{DynamicResource Tenue}" FontSize="13" Margin="0,2,0,0"/>
+            </StackPanel>
+          </DockPanel>
+          <WrapPanel x:Name="hdmiConsolas" DockPanel.Dock="Top" Margin="0,0,0,12"/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <Button x:Name="hdmiFuente" DockPanel.Dock="Right" Style="{StaticResource Discreto}" VerticalAlignment="Bottom" Content="Medidas: GPadTester.com"/>
+            <TextBlock x:Name="hdmiNota" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource Tenue}" VerticalAlignment="Center"/>
+          </DockPanel>
+          <Grid>
+            <Grid x:Name="hdmiMedidas">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <Border Background="{DynamicResource Lateral}" CornerRadius="12" Padding="12,10" VerticalAlignment="Top">
+                <Grid x:Name="hdmiPantalla">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="14"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                </Grid>
+              </Border>
+              <DockPanel Grid.Column="1" Margin="20,0,0,0">
+                <TextBlock DockPanel.Dock="Top" Text="Puerto de la consola de frente, con el lado ancho arriba. Toca un pin." FontSize="12.5" Foreground="{DynamicResource Tenue}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                <Canvas x:Name="hdmiPuerto" DockPanel.Dock="Top" Width="420" Height="116" HorizontalAlignment="Left"/>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+                  <StackPanel>
+                    <TextBlock x:Name="hdmiPin" FontFamily="{StaticResource Titulo}" FontSize="18" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="hdmiValor" FontWeight="SemiBold" Margin="0,2,0,6"/>
+                    <TextBlock x:Name="hdmiFuncion" TextWrapping="Wrap" FontSize="13" LineHeight="18" Foreground="{DynamicResource Tenue}" Margin="0,0,0,10"/>
+                    <StackPanel x:Name="hdmiCasos"/>
+                  </StackPanel>
+                </ScrollViewer>
+              </DockPanel>
+            </Grid>
+            <Grid x:Name="hdmiAdaptador" Visibility="Collapsed">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <Border Background="{DynamicResource Lateral}" CornerRadius="12" Padding="18,12" VerticalAlignment="Top">
+                <Viewbox StretchDirection="DownOnly"><Canvas x:Name="hdmiCables" Width="420" Height="434"/></Viewbox>
+              </Border>
+              <ScrollViewer Grid.Column="1" Margin="24,0,0,0" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                  <TextBlock TextWrapping="Wrap" FontSize="13.5" LineHeight="20" Margin="0,0,0,12" Text="1.  Usa una clavija HDMI macho con bornes numerados y una placa USB-C que encaje en tu tester y tenga los 24 contactos separados. Comprueba con el multímetro que los cuatro VCC no estén unidos entre sí."/>
+                  <TextBlock TextWrapping="Wrap" FontSize="13.5" LineHeight="20" Margin="0,0,0,12" Text="2.  Antes de soldar, conecta la placa al tester y toca cada contacto con un cable unido a GND. El número que cambie en la pantalla es ese contacto: anótalo."/>
+                  <TextBlock TextWrapping="Wrap" FontSize="13.5" LineHeight="20" Margin="0,0,0,12" Text="3.  Marca una cara del USB-C. Es reversible, y si lo conectas al revés los valores salen en otro orden."/>
+                  <TextBlock TextWrapping="Wrap" FontSize="13.5" LineHeight="20" Margin="0,0,0,12" Text="4.  Suelda según el diagrama. La carcasa del HDMI va a los cuatro contactos GND y el 23 queda libre."/>
+                  <TextBlock TextWrapping="Wrap" FontSize="13.5" LineHeight="20" Margin="0,0,0,12" Text="5.  Pruébalo primero en una consola que funcione. Los cinco pines GND deben dar cerca de 0.07."/>
+                  <TextBlock TextWrapping="Wrap" FontSize="13" LineHeight="19" Foreground="{DynamicResource Aviso}" Text="Nunca lo conectes a una consola encendida o con corriente: puedes dañar el tester y la consola."/>
+                </StackPanel>
+              </ScrollViewer>
+            </Grid>
+          </Grid>
         </DockPanel>
       </Border>
     </Grid>

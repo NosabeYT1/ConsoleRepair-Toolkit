@@ -16,7 +16,7 @@ using System.Threading;
 using System.Xml.Linq;
 
 [assembly: AssemblyTitle("Lector de consolas con Pico")]
-[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
 
 namespace PicoConsolas
 {
