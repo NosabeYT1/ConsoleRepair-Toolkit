@@ -483,6 +483,8 @@ namespace PicoConsolas
             Check(elegir(Version("v1.7.0-beta", zip) + "," + Version("v1.6.0-beta", zip)) == null && elegir("") == null, "no ofrece la misma ni una anterior");
             Check(elegir(Version("v1.9.0", zip).Replace("\"draft\":false", "\"draft\":true")) == null && elegir(Version("v1.9.0", zip, "", "https://example.com/PicoConsolas.zip")) == null
                 && elegir(Version("v1.9.0", zip).Replace("sha256:", "md5:")) == null && elegir(Version("prueba", zip)) == null, "ignora borradores, otros sitios y archivos sin huella");
+            Check(new[] { "PicoConsolas", "ConsoleRepair-Toolkit", "Otro.nombre" }.All(r => elegir(Version("v1.9.0", zip, "", "https://github.com/NosabeYT1/" + r + "/releases/download/v1.9.0/a.zip")) != null)
+                && new[] { "https://github.com/otra/ConsoleRepair-Toolkit/releases/download/v1.9.0/a.zip", "https://github.com/NosabeYT1/a/b/releases/download/v1.9.0/a.zip", "https://github.com.example.com/NosabeYT1/a/releases/download/v1.9.0/a.zip", "http://github.com/NosabeYT1/a/releases/download/v1.9.0/a.zip" }.All(u => elegir(Version("v1.9.0", zip, "", u)) == null), "sigue funcionando si el repositorio cambia de nombre, pero no de cuenta");
             Check(Throws(() => Actualizador.Elegir("<html>", ya)) && Throws(() => Actualizador.Elegir("{\"message\":\"limite\"}", ya)), "respuesta rara de GitHub");
 
             var viejo = Encoding.ASCII.GetBytes("viejo"); File.WriteAllBytes(exe, viejo);

@@ -20,9 +20,10 @@ namespace PicoConsolas
 
     static class Actualizador
     {
-        public const string Pagina = "https://github.com/NosabeYT1/PicoConsolas/releases";
-        // La lista completa, porque /latest no incluye las betas.
-        public const string Lista = "https://api.github.com/repos/NosabeYT1/PicoConsolas/releases?per_page=20";
+        public const string Pagina = "https://github.com/NosabeYT1/ConsoleRepair-Toolkit/releases";
+        // La lista completa, porque /latest no incluye las betas. Va por el numero del repositorio, que no cambia si se renombra.
+        public const string Lista = "https://api.github.com/repositories/1509564567/releases?per_page=20";
+        const string Descarga = @"^https://github\.com/NosabeYT1/[A-Za-z0-9._-]+/releases/download/[^?#]+\.zip$";
         const int Maximo = 50 * 1024 * 1024;
 
         public static readonly Version Actual = Corta(Assembly.GetExecutingAssembly().GetName().Version);
@@ -56,7 +57,7 @@ namespace PicoConsolas
                 foreach (var a in lista.OfType<Dictionary<string, object>>())
                 {
                     string url = Campo(a, "browser_download_url"), huella = Campo(a, "digest");
-                    if (!url.StartsWith(Pagina + "/download/", StringComparison.Ordinal) || !url.EndsWith(".zip", StringComparison.Ordinal) || !Regex.IsMatch(huella, "^sha256:[0-9a-f]{64}$")) continue;
+                    if (!Regex.IsMatch(url, Descarga) || !Regex.IsMatch(huella, "^sha256:[0-9a-f]{64}$")) continue;
                     mejor = new Novedad { Version = v, Url = url, Huella = huella.Substring(7) };
                     break;
                 }
