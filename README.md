@@ -55,7 +55,7 @@ Las placas vienen de vendedores de repuestos y foros, no de Sony. Antes de solda
 
 ## Uso
 
-1. Descarga `ConsoleRepairToolkit.exe` de la [versión más reciente](https://github.com/NosabeYT1/ConsoleRepair-Toolkit/releases), ponlo en una carpeta propia y ábrelo. No se instala; junto a él se crea una carpeta `datos`. También hay un zip con el programa, las licencias y esta guía.
+1. Descarga `ConsoleRepairToolkit.exe` de la [versión más reciente](https://github.com/NosabeYT1/ConsoleRepair-Toolkit/releases), ponlo donde quieras y ábrelo. No se instala. El idioma y lo que descarga (fotos, códigos y MicroPython) se guardan en `%LOCALAPPDATA%\ConsoleRepairToolkit`; si dejas de usar la app, puedes borrar esa carpeta. También hay un zip con el programa, las licencias y esta guía.
    Entra en **Lectura por UART** y elige la consola.
 2. Mantén presionado BOOTSEL, conecta la Pico por USB y suelta. Pulsa **Flashear Pico**.
    La app descarga MicroPython 1.29.0 de micropython.org y comprueba su huella SHA-256.
@@ -141,7 +141,7 @@ Lo más útil es probarlo con hardware real. Abre un issue con el modelo de la c
 El código usa la licencia [MIT](LICENSE). Lo de otras personas está en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md):
 
 - La lectura de Xbox se basa en [PicoDurangoPOST](https://github.com/xboxoneresearch/PicoDurangoPOST), del Xbox One Research Project. Su esquema, de ACE Console Repairs, va incluido.
-- Fotos: [iFixit](https://www.ifixit.com) (CC BY-NC-SA 3.0), [ConsoleServiceTool](https://consoleservicetool.com) y [Console Therapy](https://consoletherapy.co.uk). La app las carga de su sitio y las guarda en `datos/`.
+- Fotos: [iFixit](https://www.ifixit.com) (CC BY-NC-SA 3.0), [ConsoleServiceTool](https://consoleservicetool.com) y [Console Therapy](https://consoletherapy.co.uk). La app las carga de su sitio y las guarda en `%LOCALAPPDATA%\ConsoleRepairToolkit`.
 - Medidas HDMI: [GPadTester](https://gpadtester.com/guides/console-hdmi-diode-test), contrastadas con [Tech Tunnel](https://www.techtunnel.co.nz/blogs/news/ps5-hdmi-diode-mode-measurements-repair-reference-guide), [TronicsFix](https://www.tronicsfixforum.com/t/ps5-hdmi-no-signal/17231) y [XiRepair](https://www.xirepair.com/xbox-series-s-hdmi-port-replacement/).
 - Lectura y calibración de mandos de PlayStation: [dualshock-tools](https://github.com/dualshock-tools/dualshock-tools.github.io), de the_al (MIT).
 - Descripciones de códigos: [uartcodes.com](https://uartcodes.com) y [errors.xboxresearch.com](https://errors.xboxresearch.com). Son aportes de la comunidad, no datos oficiales.

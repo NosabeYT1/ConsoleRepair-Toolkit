@@ -77,8 +77,8 @@ SOFTWARE.
 | Códigos de PS5 / PS5 codes | https://uartcodes.com | Sin licencia abierta conocida / No known open license |
 | Códigos de Xbox / Xbox codes | https://errors.xboxresearch.com | Ver el sitio / See the site |
 
-No subas la carpeta `datos/` ni la incluyas en una descarga: ahí la app guarda estos archivos.
-Do not commit or redistribute the `datos/` folder: that is where the app stores these files.
+La app guarda estos archivos en `%LOCALAPPDATA%\ConsoleRepairToolkit` (hasta la 1.9, en `datos/`). No los subas ni los incluyas en una descarga.
+The app stores these files in `%LOCALAPPDATA%\ConsoleRepairToolkit` (up to 1.9, in `datos/`). Do not commit or redistribute them.
 
 PlayStation y PS5 son marcas de Sony Interactive Entertainment. Xbox es marca de Microsoft. Raspberry Pi es marca de Raspberry Pi Ltd. Este proyecto no está afiliado a ninguna de ellas.
 PlayStation and PS5 are trademarks of Sony Interactive Entertainment. Xbox is a trademark of Microsoft. Raspberry Pi is a trademark of Raspberry Pi Ltd. This project is not affiliated with any of them.

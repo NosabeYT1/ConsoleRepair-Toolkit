@@ -61,7 +61,7 @@ namespace ConsoleRepairToolkit
         public readonly Window Win;
         public readonly ErrorDb Db = new ErrorDb();
         public bool Animar = SystemParameters.ClientAreaAnimation;
-        readonly string dataDir = IOPath.Combine(AppDomain.CurrentDomain.BaseDirectory, "datos");
+        readonly string dataDir = Carpeta.Ruta;
         readonly ObservableCollection<Fila> filas = new ObservableCollection<Fila>();
         readonly RadioButton[] modos;
         readonly ComboBox puertos, baudios;
@@ -1126,6 +1126,7 @@ namespace ConsoleRepairToolkit
             app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             return Pruebas.Run(args);
 #else
+            Carpeta.Mudar(IOPath.Combine(AppDomain.CurrentDomain.BaseDirectory, "datos"), Carpeta.Ruta);
             var v = new Ventana();
             v.Win.Loaded += (s, e) => v.Vigilar();
             return app.Run(v.Win);

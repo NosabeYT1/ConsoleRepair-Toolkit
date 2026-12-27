@@ -16,10 +16,40 @@ using System.Threading;
 using System.Xml.Linq;
 
 [assembly: AssemblyTitle("ConsoleRepair Toolkit")]
-[assembly: AssemblyVersion("1.9.0.0")]
+[assembly: AssemblyVersion("1.9.1.0")]
 
 namespace ConsoleRepairToolkit
 {
+    // Aqui se guarda el idioma elegido y lo descargado (fotos, codigos y MicroPython).
+    static class Carpeta
+    {
+        public static string Ruta = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ConsoleRepairToolkit");
+        const string Propios = @"^(ps5\.xml|xbox\.csv|ifixit_\w+\.jpg|EDM[_-]\w+\.(png|jpg)|RPI_PICO[\w.-]+\.uf2)$";
+
+        // Hasta la 1.9 estaba en "datos", junto al .exe. Solo se mueve lo que creo la app: la carpeta podria tener algo mas.
+        public static void Mudar(string vieja, string nueva)
+        {
+            try
+            {
+                var marca = Path.Combine(vieja, "idioma.txt");
+                if (!File.Exists(marca)) return;
+                var idioma = File.ReadAllText(marca).Trim();
+                if (idioma != "es" && idioma != "en") return;
+                Directory.CreateDirectory(nueva);
+                foreach (var f in Directory.GetFiles(vieja).Where(x => Regex.IsMatch(Path.GetFileName(x), Propios))) Mover(f, nueva);
+                Mover(marca, nueva); // al final: si algo falla antes, la proxima vez se reintenta
+                if (!Directory.EnumerateFileSystemEntries(vieja).Any()) Directory.Delete(vieja);
+            }
+            catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+
+        static void Mover(string archivo, string nueva)
+        {
+            var destino = Path.Combine(nueva, Path.GetFileName(archivo));
+            if (File.Exists(destino)) File.Delete(archivo); else File.Move(archivo, destino);
+        }
+    }
+
     // ------------------------------------------------------------------ Placa
     class Board
     {

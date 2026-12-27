@@ -268,7 +268,7 @@ namespace ConsoleRepairToolkit
 
         static void Idiomas(string dir)
         {
-            var guardado = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "datos", "idioma.txt");
+            var guardado = Path.Combine(Carpeta.Ruta, "idioma.txt");
             if (File.Exists(guardado)) File.Delete(guardado);
             var v = new Ventana { Animar = false };
             v.Win.Show();
@@ -363,7 +363,7 @@ namespace ConsoleRepairToolkit
             }
             Check(Idioma.Faltan.All(t => !Regex.IsMatch(t, "HDMI|pin|tester")), "HDMI sin textos por traducir");
             Idioma.Ingles = false;
-            File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "datos", "idioma.txt"), "es");
+            File.WriteAllText(Path.Combine(Carpeta.Ruta, "idioma.txt"), "es");
         }
 
         static void LecturaMandos()
@@ -540,7 +540,7 @@ namespace ConsoleRepairToolkit
             }
             Check(Task.Run(() => Actualizador.Limpiar(exe)).Wait(5000) && !File.Exists(exe + ".anterior"), "la nueva borra el respaldo");
             Idioma.Ingles = false;
-            File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "datos", "idioma.txt"), "es");
+            File.WriteAllText(Path.Combine(Carpeta.Ruta, "idioma.txt"), "es");
         }
 
         static string Texto(Ventana v, string n) { return ((System.Windows.Controls.TextBlock)v.Win.FindName(n)).Text; }
@@ -645,7 +645,7 @@ namespace ConsoleRepairToolkit
                 v.Win.Close();
             }
             Idioma.Ingles = false;
-            File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "datos", "idioma.txt"), "es");
+            File.WriteAllText(Path.Combine(Carpeta.Ruta, "idioma.txt"), "es");
         }
 
         static void Autoprueba(string dir)
@@ -698,7 +698,7 @@ namespace ConsoleRepairToolkit
             Ventana.Diagnostico(null, out t, out x);
             Check(titulos.Count == 6 && !titulos.Contains(t), "un texto por resultado");
             Idioma.Ingles = false;
-            File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "datos", "idioma.txt"), "es");
+            File.WriteAllText(Path.Combine(Carpeta.Ruta, "idioma.txt"), "es");
         }
 
         static void Capturas(string dir, string parte)
@@ -755,10 +755,36 @@ namespace ConsoleRepairToolkit
             v.Win.Close();
         }
 
+        // Lo que la app guardaba junto al .exe pasa a la carpeta nueva; lo ajeno no se toca.
+        static void Mudanza(string dir)
+        {
+            string raiz = Path.Combine(dir, "mudanza"), a = Path.Combine(raiz, "datos"), b = Path.Combine(raiz, "nueva");
+            Func<string, string, string> pon = (d, n) => { Directory.CreateDirectory(d); var f = Path.Combine(d, n); File.WriteAllText(f, n == "idioma.txt" ? "en" : d); return f; };
+            Func<string, string[]> hay = d => Directory.Exists(d) ? Directory.GetFileSystemEntries(d).Select(Path.GetFileName).OrderBy(x => x, StringComparer.Ordinal).ToArray() : new string[0];
+            Action limpia = () => { if (Directory.Exists(raiz)) Directory.Delete(raiz, true); };
+            var propios = new[] { "ps5.xml", "xbox.csv", "idioma.txt" }.Concat(Placa.Todas.Where(p => !p.Incluida).Select(p => p.Archivo)).Concat(Board.All.Select(x => x.Uf2Name)).Distinct().OrderBy(x => x, StringComparer.Ordinal).ToArray();
+
+            limpia(); Carpeta.Mudar(a, b); Check(!Directory.Exists(b), "sin carpeta vieja no hace nada");
+            foreach (var n in propios) pon(a, n);
+            Carpeta.Mudar(a, b); Check(hay(b).SequenceEqual(propios) && !Directory.Exists(a), "mueve todo y quita la carpeta vieja");
+            pon(a, "idioma.txt"); pon(a, "ps5.xml"); pon(a, "mis notas.txt"); File.WriteAllText(Path.Combine(b, "idioma.txt"), "es"); File.WriteAllText(Path.Combine(b, "ps5.xml"), "actual");
+            Carpeta.Mudar(a, b); Check(hay(a).SequenceEqual(new[] { "mis notas.txt" }), "conserva lo ajeno");
+            Check(File.ReadAllText(Path.Combine(b, "idioma.txt")) == "es" && File.ReadAllText(Path.Combine(b, "ps5.xml")) == "actual", "no pisa lo nuevo");
+            limpia(); pon(a, "ps5.xml"); Carpeta.Mudar(a, b); Check(hay(a).Length == 1 && !Directory.Exists(b), "no toca una carpeta datos que no es de la app");
+            var id = pon(a, "idioma.txt");
+            using (File.Open(Path.Combine(a, "ps5.xml"), FileMode.Open, FileAccess.Read, FileShare.None)) Carpeta.Mudar(a, b);
+            Check(File.Exists(id), "si falla, queda para reintentar"); Carpeta.Mudar(a, b); Check(!Directory.Exists(a) && hay(b).Length == 2, "reintenta");
+            limpia();
+        }
+
         public static int Run(string[] args)
         {
             try
             {
+                Check(Carpeta.Ruta.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)) && Carpeta.Ruta.EndsWith("\\ConsoleRepairToolkit"), "guarda en AppData");
+                Carpeta.Ruta = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "datos"); // las pruebas no tocan la carpeta real
+                Directory.CreateDirectory(Carpeta.Ruta);
+                Mudanza(args[0]);
                 Traducciones();
                 Marcas();
                 MedidasHdmi();

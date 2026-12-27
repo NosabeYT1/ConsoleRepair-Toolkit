@@ -55,7 +55,7 @@ The boards come from parts sellers and forums, not from Sony. Before soldering, 
 
 ## Usage
 
-1. Download `ConsoleRepairToolkit.exe` from the [latest release](https://github.com/NosabeYT1/ConsoleRepair-Toolkit/releases), put it in its own folder and open it. There is nothing to install; it creates a `datos` folder next to it. There is also a zip with the program, the licenses and this guide.
+1. Download `ConsoleRepairToolkit.exe` from the [latest release](https://github.com/NosabeYT1/ConsoleRepair-Toolkit/releases), put it anywhere you like and open it. There is nothing to install. Your language and its downloads (photos, codes and MicroPython) are stored in `%LOCALAPPDATA%\ConsoleRepairToolkit`; if you stop using the app, you can delete that folder. There is also a zip with the program, the licenses and this guide.
    Go to **UART reader** and choose the console.
 2. Hold BOOTSEL, plug the Pico in over USB, then release. Press **Flash Pico**.
    The app downloads MicroPython 1.29.0 from micropython.org and checks its SHA-256 hash.
@@ -143,7 +143,7 @@ Testing on real hardware helps the most. Open an issue with the console model, t
 The code is under the [MIT](LICENSE) license. Work by others is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md):
 
 - Xbox reading is based on [PicoDurangoPOST](https://github.com/xboxoneresearch/PicoDurangoPOST) by the Xbox One Research Project. Its diagram, by ACE Console Repairs, is included.
-- Photos: [iFixit](https://www.ifixit.com) (CC BY-NC-SA 3.0), [ConsoleServiceTool](https://consoleservicetool.com) and [Console Therapy](https://consoletherapy.co.uk). The app loads them from their sites and stores them in `datos/`.
+- Photos: [iFixit](https://www.ifixit.com) (CC BY-NC-SA 3.0), [ConsoleServiceTool](https://consoleservicetool.com) and [Console Therapy](https://consoletherapy.co.uk). The app loads them from their sites and stores them in `%LOCALAPPDATA%\ConsoleRepairToolkit`.
 - HDMI readings: [GPadTester](https://gpadtester.com/guides/console-hdmi-diode-test), checked against [Tech Tunnel](https://www.techtunnel.co.nz/blogs/news/ps5-hdmi-diode-mode-measurements-repair-reference-guide), [TronicsFix](https://www.tronicsfixforum.com/t/ps5-hdmi-no-signal/17231) and [XiRepair](https://www.xirepair.com/xbox-series-s-hdmi-port-replacement/).
 - Reading and calibrating PlayStation controllers: [dualshock-tools](https://github.com/dualshock-tools/dualshock-tools.github.io) by the_al (MIT).
 - Code descriptions: [uartcodes.com](https://uartcodes.com) and [errors.xboxresearch.com](https://errors.xboxresearch.com). They are community contributions, not official data.
