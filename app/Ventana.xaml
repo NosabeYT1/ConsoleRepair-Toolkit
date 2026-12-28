@@ -622,10 +622,15 @@
       </Border>
       <DockPanel Margin="24,12,24,14">
         <DockPanel x:Name="mandoPie" DockPanel.Dock="Bottom" Margin="0,10,0,0">
+          <Border x:Name="mandoCable" DockPanel.Dock="Top" Visibility="Collapsed" Background="#1FF4C56A" BorderBrush="{DynamicResource Aviso}" BorderThickness="1" CornerRadius="8" Padding="12,6,12,7" Margin="0,0,0,10">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Left" Text="La calibración solo funciona por cable USB" FontWeight="SemiBold" Foreground="{DynamicResource Aviso}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+              <TextBlock Text="Este mando está por Bluetooth. Conéctalo con un cable de datos." FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            </DockPanel>
+          </Border>
           <TextBlock x:Name="mandoNota" DockPanel.Dock="Top" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource Tenue}" Margin="0,0,0,10"/>
           <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-            <Button x:Name="mandoReiniciar" Content="Repetir la prueba" Margin="0,0,8,0"/>
-            <Button x:Name="mandoVibrar" Content="Vibrar"/>
+            <Button x:Name="mandoReiniciar" Content="Repetir la prueba"/>
           </StackPanel>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button x:Name="mandoCentro" Content="Calibrar el centro" Margin="8,0,0,0"/>
@@ -697,7 +702,28 @@
                       <Border x:Name="mandoR2Fondo" Height="6" CornerRadius="3" Background="{DynamicResource Panel2}"><Border x:Name="mandoR2Barra" Width="0" CornerRadius="3" HorizontalAlignment="Left" Background="{DynamicResource Acento}"/></Border>
                     </StackPanel>
                 </UniformGrid>
-                <DockPanel Margin="0,14,0,8">
+                <DockPanel x:Name="mandoMotores" Margin="0,11,0,0">
+                  <TextBlock Text="Vibración" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="mandoGrande" Content="Grande" FontSize="12.5" Padding="10,4" ToolTip="Motor grande: vibración fuerte y grave, lado izquierdo"/>
+                    <Button x:Name="mandoPequeno" Content="Pequeño" FontSize="12.5" Padding="10,4" Margin="6,0,0,0" ToolTip="Motor pequeño: vibración suave y aguda, lado derecho"/>
+                    <Button x:Name="mandoAmbos" Content="Los dos" FontSize="12.5" Padding="10,4" Margin="6,0,0,0" ToolTip="Los dos motores a la vez"/>
+                  </StackPanel>
+                </DockPanel>
+                <Grid x:Name="mandoLados" Margin="0,10,0,0" Visibility="Collapsed">
+                  <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock Text="Vibración" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="1" Text="Grande" FontSize="12.5" Foreground="{DynamicResource Tenue}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,4,0"/>
+                  <TextBlock Grid.Row="1" Grid.Column="1" Text="Pequeña" FontSize="12.5" Foreground="{DynamicResource Tenue}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,5,4,0"/>
+                  <Button x:Name="ladoGI" Grid.Row="0" Grid.Column="2" Content="Izq." FontSize="12.5" Padding="10,4" Margin="5,0,0,0" ToolTip="Vibración grande, lado izquierdo" AutomationProperties.Name="Vibración grande, lado izquierdo"/>
+                  <Button x:Name="ladoGD" Grid.Row="0" Grid.Column="3" Content="Der." FontSize="12.5" Padding="10,4" Margin="5,0,0,0" ToolTip="Vibración grande, lado derecho" AutomationProperties.Name="Vibración grande, lado derecho"/>
+                  <Button x:Name="ladoGA" Grid.Row="0" Grid.Column="4" Content="Los dos" FontSize="12.5" Padding="10,4" Margin="5,0,0,0" ToolTip="Vibración grande, los dos lados" AutomationProperties.Name="Vibración grande, los dos lados"/>
+                  <Button x:Name="ladoPI" Grid.Row="1" Grid.Column="2" Content="Izq." FontSize="12.5" Padding="10,4" Margin="5,5,0,0" ToolTip="Vibración pequeña, lado izquierdo" AutomationProperties.Name="Vibración pequeña, lado izquierdo"/>
+                  <Button x:Name="ladoPD" Grid.Row="1" Grid.Column="3" Content="Der." FontSize="12.5" Padding="10,4" Margin="5,5,0,0" ToolTip="Vibración pequeña, lado derecho" AutomationProperties.Name="Vibración pequeña, lado derecho"/>
+                  <Button x:Name="ladoPA" Grid.Row="1" Grid.Column="4" Content="Los dos" FontSize="12.5" Padding="10,4" Margin="5,5,0,0" ToolTip="Vibración pequeña, los dos lados" AutomationProperties.Name="Vibración pequeña, los dos lados"/>
+                </Grid>
+                <DockPanel Margin="0,11,0,7">
                   <TextBlock Text="Botones" FontSize="15" FontWeight="SemiBold"/>
                   <TextBlock x:Name="mandoCuenta" FontSize="12" TextAlignment="Right" VerticalAlignment="Center"/>
                 </DockPanel>

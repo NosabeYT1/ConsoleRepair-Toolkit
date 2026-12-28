@@ -124,7 +124,10 @@ namespace ConsoleRepairToolkit
         public virtual ICanalHid Canal { get { return null; } }      // solo si se puede calibrar
         public virtual bool DualSense { get { return false; } }
         public virtual bool PuedeVibrar { get { return false; } }
-        public virtual void Vibrar(bool si) { }
+        public virtual void Vibrar(bool grande, bool pequeno) { } // grande: el izquierdo, grave; pequeno: el derecho, agudo
+        // El DualSense no tiene motor grande y pequeno, sino dos actuadores iguales: cada lado puede hacer las dos vibraciones.
+        public virtual bool PorLado { get { return false; } }
+        public virtual Pulso Pulsar(bool grande, bool izquierdo, bool derecho, int ms) { return Pulso.SinAudio; } // tarda lo que dura
         public abstract void Dispose();
 
         protected void Llego(EstadoMando e) { Llego(e, reloj.ElapsedMilliseconds); }
@@ -146,7 +149,7 @@ namespace ConsoleRepairToolkit
         public void Reiniciar() { lock (candado) { vistos = 0; maxL2 = maxR2 = 0; Pausa = 0; Izq.Reiniciar(); Der.Reiniciar(); } }
     }
 
-    class InfoMando { public string Id, Nombre; public Func<Mando> Abrir; }
+    class InfoMando { public string Id, Nombre; public bool Cable; public Func<Mando> Abrir; } // Cable: de PlayStation y por USB, el unico que se puede calibrar
 
     static class Mandos
     {
@@ -159,7 +162,7 @@ namespace ConsoleRepairToolkit
                 int n = i;
                 if (MandoXbox.Conectado(n)) r.Add(new InfoMando { Id = "x" + n, Nombre = "Xbox " + (n + 1), Abrir = () => new MandoXbox(n) });
             }
-            foreach (var h in Hid.Buscar(0x054C)) { var d = h; r.Add(new InfoMando { Id = d.Ruta, Nombre = MandoSony.NombreDe(d.Pid), Abrir = () => new MandoSony(d) }); }
+            foreach (var h in Hid.Buscar(0x054C)) { var d = h; r.Add(new InfoMando { Id = d.Ruta, Nombre = MandoSony.NombreDe(d.Pid), Cable = !d.PorBluetooth, Abrir = () => new MandoSony(d) }); }
             return r;
         }
     }
@@ -211,8 +214,8 @@ namespace ConsoleRepairToolkit
         }
 
         public override bool PuedeVibrar { get { return true; } }
-        public override void Vibrar(bool si) { var m = new Motor { Izq = (ushort)(si ? 40000 : 0), Der = (ushort)(si ? 40000 : 0) }; XInputSetState(indice, ref m); }
-        public override void Dispose() { cerrar = true; Vibrar(false); }
+        public override void Vibrar(bool grande, bool pequeno) { var m = new Motor { Izq = (ushort)(grande ? 40000 : 0), Der = (ushort)(pequeno ? 40000 : 0) }; XInputSetState(indice, ref m); }
+        public override void Dispose() { cerrar = true; Vibrar(false, false); }
     }
 
     // ---------------------------------------------------------------- PlayStation
@@ -298,20 +301,45 @@ namespace ConsoleRepairToolkit
         public override ICanalHid Canal { get { return Usb && !edge ? hid : null; } }
         public override bool PuedeVibrar { get { return Usb; } }
 
-        public override void Vibrar(bool si)
+        // Orden de vibracion por USB. En los dos modelos va primero el motor pequeno (derecho) y luego el grande (izquierdo).
+        public static byte[] Vibracion(bool ds5, bool grande, bool pequeno)
         {
+            byte g = (byte)(grande ? 160 : 0), p = (byte)(pequeno ? 160 : 0);
+            return ds5 ? new byte[] { 0x02, 0x03, 0, p, g } : new byte[] { 0x05, 0x01, 0, 0, p, g };
+        }
+
+        public override void Vibrar(bool grande, bool pequeno)
+        {
+            bool si = grande || pequeno;
             if (!si && !vibro) return;
             vibro = si;
-            byte f = (byte)(si ? 160 : 0);
-            try { hid.EscribirSalida(ds5 ? new byte[] { 0x02, 0x03, 0, f, f } : new byte[] { 0x05, 0x01, 0, 0, f, f }); }
+            try { hid.EscribirSalida(Vibracion(ds5, grande, pequeno)); }
             catch (IOException) { }
             catch (ObjectDisposedException) { }
         }
 
-        public override void Dispose() { if (Usb && !Perdido) Vibrar(false); cerrar = true; hid.Dispose(); }
+        public override bool PorLado { get { return Usb && ds5; } }
+        public override Pulso Pulsar(bool grande, bool izquierdo, bool derecho, int ms)
+        {
+            // Sin esta orden, despues de una vibracion normal el mando puede ignorar la que llega por audio.
+            try { hid.EscribirSalida(new byte[] { 0x02, 0, 0, 0, 0 }); }
+            catch (IOException) { }
+            catch (ObjectDisposedException) { }
+            var r = Haptica.Sonar(edge, grande ? Haptica.Grave : Haptica.Aguda, izquierdo, derecho, ms);
+            if (r != Pulso.SinAudio || izquierdo != grande || derecho == grande) return r;
+            // La grande a la izquierda y la pequena a la derecha se pueden pedir sin la salida de audio.
+            Vibrar(grande, !grande); Thread.Sleep(ms); Vibrar(false, false);
+            return Pulso.Bien;
+        }
+
+        public override void Dispose() { if (Usb && !Perdido) Vibrar(false, false); cerrar = true; hid.Dispose(); }
     }
 
-    class InfoHid { public string Ruta; public int Pid; }
+    class InfoHid
+    {
+        public string Ruta; public int Pid;
+        public bool PorBluetooth { get { return Ruta.IndexOf("{00001124-0000-1000-8000-00805f9b34fb}", StringComparison.OrdinalIgnoreCase) >= 0; } } // el servicio HID de Bluetooth
+    }
 
     class Hid : ICanalHid, IDisposable
     {

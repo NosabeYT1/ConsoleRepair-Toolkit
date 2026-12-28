@@ -105,6 +105,8 @@ On the home screen, press **Controller tester** and connect the controller. You 
 
 - It measures the center (drift), rest noise, circularity, the reach of each side, triggers, buttons and vibration. For PlayStation controllers it also shows reads per second and battery.
 - In the drawing, blue is a direction that lands right on the edge, amber one that falls short and violet one that goes past the circle. While calibrating, arrows show where to move the sticks.
+- **Vibration:** on the DualSense you choose the type (large or small) and the side (left, right or both), because it has two identical actuators. On the DualShock 4 and Xbox you test the large motor (left), the small one (right) or both: they are different motors and their side cannot be changed. The Xbox trigger motors are not tested.
+- Per-side vibration on the DualSense uses the controller's audio output in Windows: if its volume is low, it feels weak.
 - On PlayStation controllers, vibration is only tested over USB.
 - **Calibrate center** corrects a stick that does not return to the middle. **Calibrate range** teaches the controller how far it reaches.
 - The calibration is temporary until you press **Save to controller**, which replaces the previous one. **Undo** works before saving; on the DualSense also afterwards, as long as you do not unplug it, and you have to save again.
@@ -128,7 +130,7 @@ Run `compilar.bat`. It uses the compiler that ships with Windows and creates `Co
 
 | Folder | Contents |
 |---|---|
-| `app/` | Window, English texts (`Idioma.cs`), the points for each board (`Puntos.cs`), HDMI readings (`Hdmi.cs`), controllers (`Mando.cs`, `VistaMando.cs`) and updates (`Actualizador.cs`) |
+| `app/` | Window, English texts (`Idioma.cs`), the points for each board (`Puntos.cs`), HDMI readings (`Hdmi.cs`), controllers (`Mando.cs`, `Haptica.cs`, `VistaMando.cs`) and updates (`Actualizador.cs`) |
 | `firmware/` | Pico program, in MicroPython |
 | `pruebas/` | `probar.bat FOLDER` tests the app and saves screenshots (needs internet); `prueba_firmware.py` tests the firmware with Python |
 

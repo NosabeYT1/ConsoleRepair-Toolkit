@@ -105,6 +105,8 @@ En el inicio, pulsa **Probador de mandos** y conecta el mando. No hace falta la 
 
 - Mide el centro (deriva), el ruido en reposo, la circularidad, el alcance de cada lado, los gatillos, los botones y la vibración. En los mandos de PlayStation muestra también las lecturas por segundo y la batería.
 - En el dibujo, azul es una dirección que llega justo al borde, ámbar una que se queda corta y violeta una que se pasa del círculo. Al calibrar, las flechas indican hacia dónde mover los sticks.
+- **Vibración:** en el DualSense eliges el tipo (grande o pequeña) y el lado (izquierdo, derecho o los dos), porque tiene dos actuadores iguales. En el DualShock 4 y en Xbox pruebas el motor grande (izquierdo), el pequeño (derecho) o los dos: son motores distintos y no se puede cambiar su lado. Los motores de los gatillos de Xbox no se prueban.
+- La vibración por lado del DualSense usa la salida de audio del mando en Windows: si su volumen está bajo, se siente débil.
 - La vibración de los mandos de PlayStation solo se prueba por USB.
 - **Calibrar el centro** corrige un stick que no vuelve al medio. **Calibrar el recorrido** le enseña al mando hasta dónde llega.
 - La calibración es temporal hasta que pulses **Guardar en el mando**, que reemplaza la que tenía. **Deshacer** funciona antes de guardar; en el DualSense también después, mientras no lo desconectes, y hay que volver a guardar.
@@ -128,7 +130,7 @@ Ejecuta `compilar.bat`. Usa el compilador que ya trae Windows y crea `ConsoleRep
 
 | Carpeta | Contenido |
 |---|---|
-| `app/` | Ventana, textos en inglés (`Idioma.cs`), puntos de cada placa (`Puntos.cs`), medidas HDMI (`Hdmi.cs`), mandos (`Mando.cs`, `VistaMando.cs`) y actualización (`Actualizador.cs`) |
+| `app/` | Ventana, textos en inglés (`Idioma.cs`), puntos de cada placa (`Puntos.cs`), medidas HDMI (`Hdmi.cs`), mandos (`Mando.cs`, `Haptica.cs`, `VistaMando.cs`) y actualización (`Actualizador.cs`) |
 | `firmware/` | Programa de la Pico, en MicroPython |
 | `pruebas/` | `probar.bat CARPETA` prueba la app y guarda capturas (necesita internet); `prueba_firmware.py` prueba el firmware con Python |
 

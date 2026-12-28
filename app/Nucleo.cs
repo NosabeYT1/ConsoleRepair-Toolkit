@@ -16,7 +16,7 @@ using System.Threading;
 using System.Xml.Linq;
 
 [assembly: AssemblyTitle("ConsoleRepair Toolkit")]
-[assembly: AssemblyVersion("1.9.1.0")]
+[assembly: AssemblyVersion("1.9.2.0")]
 
 namespace ConsoleRepairToolkit
 {

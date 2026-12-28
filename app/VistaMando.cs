@@ -171,7 +171,14 @@ namespace ConsoleRepairToolkit
             rastreo.Tick += (s, e) => Rastrear();
             El<Button>("cerrarMando").Click += (s, e) => Cerrar();
             El<Button>("mandoReiniciar").Click += (s, e) => { if (mando != null) mando.Reiniciar(); };
-            El<Button>("mandoVibrar").Click += (s, e) => Vibrar();
+            El<Button>("mandoGrande").Click += (s, e) => Vibrar(true, false);
+            El<Button>("mandoPequeno").Click += (s, e) => Vibrar(false, true);
+            El<Button>("mandoAmbos").Click += (s, e) => Vibrar(true, true);
+            foreach (var n in new[] { "GI", "GD", "GA", "PI", "PD", "PA" })
+            {
+                bool g = n[0] == 'G', izq = n[1] != 'D', der = n[1] != 'I';
+                El<Button>("lado" + n).Click += (s, e) => Pulsar(g, izq, der);
+            }
             El<Button>("mandoCentro").Click += (s, e) => Calibrar(true);
             El<Button>("mandoRecorrido").Click += (s, e) => Calibrar(false);
             El<Button>("mandoDeshacer").Click += (s, e) => Deshacer();
@@ -241,8 +248,10 @@ namespace ConsoleRepairToolkit
             if (nueva == null || !Abierta || ocupado) return;
             if (mando != null && mando.Perdido) { Soltar(); lista.Clear(); }
             if (nueva.Select(x => x.Id).SequenceEqual(lista.Select(x => x.Id))) return;
+            var cable = nueva.FirstOrDefault(x => x.Cable && !lista.Any(y => y.Id == x.Id));
             lista = nueva;
-            if (id == null || !lista.Any(x => x.Id == id)) Elegir(lista.FirstOrDefault());
+            if (id == null || !lista.Any(x => x.Id == id)) Elegir(lista.FirstOrDefault(x => x.Cable) ?? lista.FirstOrDefault());
+            else if (cable != null && FaltaCable) Elegir(cable); // el aviso pidio el cable y ya lo conecto
             PintarLista();
         }
 
@@ -280,28 +289,34 @@ namespace ConsoleRepairToolkit
             }
         }
 
+        const int Edge = 0x0DF2;
+        bool FaltaCable { get { return mando != null && mando.Sony && !mando.Usb && mando.Pid != Edge; } }
+
         void Acomodar()
         {
             bool hay = mando != null, calibra = hay && mando.Canal != null;
             Ver(El<Grid>("mandoCuerpo"), hay);
             Ver(El<StackPanel>("mandoVacio"), !hay);
-            El<TextBlock>("mandoVacioTexto").Text = fallido ?? T("Conecta un DualSense, DualShock 4 o mando de Xbox por USB. También se pueden probar por Bluetooth.");
+            El<TextBlock>("mandoVacioTexto").Text = fallido ?? T("Conecta un DualSense, DualShock 4 o mando de Xbox por USB. Por Bluetooth se pueden probar, pero no calibrar.");
             Ver(El<Border>("mandoPasos"), ocupado);
             Ver(El<Border>("mandoDatos"), !ocupado);
-            foreach (var n in new[] { "mandoCentro", "mandoRecorrido" }) Ver(El<Button>(n), calibra);
+            foreach (var n in new[] { "mandoCentro", "mandoRecorrido" }) Ver(El<Button>(n), calibra || FaltaCable);
+            Ver(El<Border>("mandoCable"), FaltaCable);
+            Ver(El<TextBlock>("mandoNota"), !FaltaCable);
             Ver(El<Button>("mandoXbox"), hay && !mando.Sony);
-            Ver(El<Button>("mandoVibrar"), hay && mando.PuedeVibrar);
+            Ver(El<DockPanel>("mandoMotores"), hay && mando.PuedeVibrar && !mando.PorLado);
+            Ver(El<Grid>("mandoLados"), hay && mando.PorLado);
             Ver(El<DockPanel>("mandoPie"), hay);
-            foreach (var n in new[] { "mandoCentro", "mandoRecorrido", "mandoVibrar", "mandoReiniciar", "cerrarMando" }) El<Button>(n).IsEnabled = !ocupado;
+            foreach (var n in new[] { "mandoCentro", "mandoRecorrido", "mandoReiniciar", "cerrarMando" }) El<Button>(n).IsEnabled = !ocupado;
+            if (FaltaCable) foreach (var n in new[] { "mandoCentro", "mandoRecorrido" }) El<Button>(n).IsEnabled = false;
             El<WrapPanel>("mandoLista").IsEnabled = !ocupado;
             Ver(El<Button>("mandoGuardar"), !ocupado && pendiente);
             Ver(El<Button>("mandoDeshacer"), !ocupado && calibrador != null && (pendiente || (guardado && calibrador.PuedeDeshacer)));
-            if (!hay) return;
+            if (!hay || FaltaCable) return;
             El<TextBlock>("mandoNota").Visibility = ocupado ? Visibility.Hidden : Visibility.Visible;
             El<TextBlock>("mandoNota").Foreground = Pincel(pendiente ? "Aviso" : "Tenue");
             El<TextBlock>("mandoNota").Text = pendiente ? T("Calibración sin guardar. Prueba los sticks: si quedaron bien, pulsa «Guardar en el mando»; si no, «Deshacer».")
                 : !mando.Sony ? T("Para calibrar los sticks de Xbox se usa la app oficial Xbox Accessories. No todos los modelos lo permiten.")
-                : !mando.Usb ? T("Para calibrarlo, conéctalo por USB.")
                 : !calibra ? T("En el DualSense Edge solo están las pruebas: guarda la calibración en los módulos de los sticks.")
                 : T("De fábrica, los mandos de Sony suelen dar cerca de 10 % de error. Buscar 0 % no ayuda: en algunos juegos el stick se siente brusco.");
         }
@@ -460,16 +475,34 @@ namespace ConsoleRepairToolkit
             Poner("Bateria", e.Bateria == null ? null : e.Bateria + " %", e.Bateria < 20 ? 1 : 0);
         }
 
-        async void Vibrar()
+        async void Vibrar(bool grande, bool pequeno)
         {
             var m = mando;
             if (m == null) return;
-            El<Button>("mandoVibrar").IsEnabled = false;
-            await Task.Run(() => m.Vibrar(true));
-            await Task.Delay(700);
-            await Task.Run(() => m.Vibrar(false));
-            El<Button>("mandoVibrar").IsEnabled = !ocupado;
+            var fila = El<DockPanel>("mandoMotores");
+            fila.IsEnabled = false; // uno a la vez, para no mezclarlos
+            await Task.Run(() => m.Vibrar(grande, pequeno));
+            await Task.Delay(1000);
+            await Task.Run(() => m.Vibrar(false, false));
+            fila.IsEnabled = true;
         }
+
+        // DualSense: la vibracion y el lado se eligen por separado.
+        async void Pulsar(bool grande, bool izquierdo, bool derecho)
+        {
+            var m = mando;
+            if (m == null) return;
+            var fila = El<Grid>("mandoLados");
+            fila.IsEnabled = false;
+            var r = await Task.Run(() => m.Pulsar(grande, izquierdo, derecho, 1000));
+            fila.IsEnabled = true;
+            if (m != mando || ocupado || !Abierta || r == Pulso.Bien || (r == Pulso.VolumenBajo && avisado == id)) return;
+            if (r == Pulso.VolumenBajo) avisado = id;
+            await avisar(r == Pulso.SinAudio ? T("No se pudo vibrar ese lado") : T("La vibración puede sentirse débil"),
+                r == Pulso.SinAudio ? T("Esta vibración usa la salida de audio del mando. En el sonido de Windows, revisa que la salida «DualSense Wireless Controller» esté activada y con 4 canales, y que haya un solo DualSense por cable.")
+                : T("Depende del volumen de Windows para la salida «DualSense Wireless Controller», y ahora está muy bajo o en silencio. Súbelo antes de dar por malo un lado."), T("Entendido"), false, false);
+        }
+        string avisado; // mando al que ya se le aviso del volumen
 
         // ------------------------------------------------------------ calibracion
         void Responder(bool si) { var p = paso; paso = null; if (p != null) p.TrySetResult(si); }

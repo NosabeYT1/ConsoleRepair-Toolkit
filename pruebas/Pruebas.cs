@@ -62,9 +62,14 @@ namespace ConsoleRepairToolkit
         public MandoSimulado(string n, bool sony) { Nombre = n; Sony = sony; Usb = true; }
         public void Pon(EstadoMando e, long ms) { Llego(e, ms); }
         public void Desconectar() { Perdido = true; }
-        public override ICanalHid Canal { get { return Falso; } }
+        public override ICanalHid Canal { get { return Usb ? Falso : null; } }
         public override bool DualSense { get { return Ds5; } }
-        public override bool PuedeVibrar { get { return true; } }
+        public override bool PuedeVibrar { get { return Usb; } }
+        public readonly List<string> Motores = new List<string>();
+        public Pulso Responde = Pulso.Bien;
+        public override bool PorLado { get { return Usb && Ds5 && Sony; } }
+        public override Pulso Pulsar(bool grande, bool izquierdo, bool derecho, int ms) { lock (Motores) Motores.Add((grande ? "G" : "P") + (izquierdo ? "i" : "-") + (derecho ? "d" : "-")); return Responde; }
+        public override void Vibrar(bool grande, bool pequeno) { lock (Motores) Motores.Add((grande ? "G" : "-") + (pequeno ? "P" : "-")); }
         public override Tecla Tiene { get { return Edge ? (Tecla)0x7FFFFF : Sony ? (Tecla)0x7FFFF : (Tecla)0xFFFF; } }
         public override void Dispose() { Cerrado = true; }
     }
@@ -596,6 +601,37 @@ namespace ConsoleRepairToolkit
                 Foto(v, Path.Combine(dir, l + "mando-edge.png")); v.Win.Width = 1500; v.Win.Height = 960; Turno(v); v.Probador.Pintar(); Foto(v, Path.Combine(dir, l + "mando-grande.png")); v.Win.Width = v.Win.MinWidth; v.Win.Height = v.Win.MinHeight; Turno(v); if (ingles) SinEspanol(v, "mando Edge");
                 lock (conectados) conectados.RemoveAt(0); edge.Desconectar(); EsperarQue(v, () => Texto(v, "mandoCuenta").Contains("/ 19"), "vuelve al DualSense");
 
+                // Cada motor por separado
+                Check(Visible(v, "mandoLados") && !Visible(v, "mandoMotores"), "DualSense: tipo y lado por separado");
+                foreach (var n in new[] { "GI", "GD", "GA", "PI", "PD", "PA" }) { Boton(v, "lado" + n); Check(!Activo(v, "ladoGI") && !Activo(v, "ladoPA"), "una vibracion a la vez"); EsperarQue(v, () => Activo(v, "ladoGI"), "termina " + n); }
+                Check(string.Join(" ", ds.Motores) == "Gi- G-d Gid Pi- P-d Pid", "cada vibracion en cada lado: " + string.Join(" ", ds.Motores));
+                ds.Responde = Pulso.SinAudio; Boton(v, "ladoGD"); EsperarAviso(v, Idioma.T("No se pudo vibrar ese lado"), "sin salida de audio"); if (ingles) SinEspanol(v, "sin audio"); Foto(v, Path.Combine(dir, l + "mando-sin-audio.png")); Boton(v, "avisoSi"); Turno(v);
+                ds.Responde = Pulso.VolumenBajo; Boton(v, "ladoGD"); EsperarAviso(v, Idioma.T("La vibración puede sentirse débil"), "volumen bajo"); if (ingles) SinEspanol(v, "volumen bajo"); Boton(v, "avisoSi"); Turno(v);
+                Boton(v, "ladoGD"); EsperarQue(v, () => Activo(v, "ladoGI"), "otra vez"); Turno(v); Check(((UIElement)v.Win.FindName("velo")).Visibility != Visibility.Visible, "avisa del volumen una sola vez"); ds.Responde = Pulso.Bien;
+
+                // Por Bluetooth: aviso, botones en gris y paso solo al del cable cuando se conecta
+                var bt = new MandoSimulado("DualSense", true) { Usb = false, Falso = new SonyFalso { Ds5 = true } };
+                var lm = (System.Windows.Controls.WrapPanel)v.Win.FindName("mandoLista"); Func<string, bool> gris = n => Visible(v, n) && !Activo(v, n);
+                lock (conectados) { conectados.Clear(); conectados.Add(new InfoMando { Id = "x", Nombre = "Xbox 1", Abrir = () => xb }); conectados.Add(new InfoMando { Id = "t", Nombre = "DualSense", Abrir = () => bt }); }
+                EsperarQue(v, () => lm.Children.Count == 2 && Visible(v, "mandoXbox"), "Xbox elegido"); Check(!Visible(v, "mandoCable") && !Visible(v, "mandoCentro"), "Xbox sin aviso del cable");
+                ((System.Windows.Controls.RadioButton)lm.Children[1]).IsChecked = true; bt.Pon(new EstadoMando { LX = 0.02 }, 0); v.Probador.Pintar(); Turno(v);
+                Check(Visible(v, "mandoCable") && !Visible(v, "mandoNota") && gris("mandoCentro") && gris("mandoRecorrido"), "por Bluetooth avisa del cable y no deja calibrar"); Check(!Visible(v, "mandoMotores") && !Visible(v, "mandoLados"), "sin vibracion por Bluetooth");
+                foreach (var g in new[] { "mandoFicha", "mandoIzqDatos", "mandoDerDatos" }) { var q = (FrameworkElement)v.Win.FindName(g); Check(q.TranslatePoint(new Point(0, q.ActualHeight), v.Win).Y <= pie.TranslatePoint(new Point(0, 0), v.Win).Y, "con el aviso todo cabe en la ventana minima"); }
+                Foto(v, Path.Combine(dir, l + "mando-bluetooth.png")); if (ingles) SinEspanol(v, "aviso del cable");
+                lock (conectados) conectados.Add(new InfoMando { Id = "a", Nombre = "DualSense", Cable = true, Abrir = () => ds });
+                EsperarQue(v, () => Activo(v, "mandoCentro"), "al conectar el cable pasa a ese mando"); Check(!Visible(v, "mandoCable") && Visible(v, "mandoNota") && bt.Cerrado, "sin aviso por cable");
+                var edgeBt = new MandoSimulado("DualSense Edge", true) { Edge = true, Pid = 0x0DF2, Usb = false };
+                lock (conectados) { conectados.Clear(); conectados.Add(new InfoMando { Id = "f", Nombre = "DualSense Edge", Abrir = () => edgeBt }); } EsperarQue(v, () => Texto(v, "mandoCuenta").Contains("/ 23"), "Edge por Bluetooth");
+                Check(!Visible(v, "mandoCable") && !Visible(v, "mandoCentro") && Texto(v, "mandoNota").Contains("Edge"), "al Edge no le pide cable");
+                lock (conectados) { conectados.Clear(); conectados.Add(new InfoMando { Id = "x", Nombre = "Xbox 1", Abrir = () => xb }); conectados.Add(new InfoMando { Id = "a", Nombre = "DualSense", Cable = true, Abrir = () => ds }); }
+                EsperarQue(v, () => Activo(v, "mandoCentro"), "prefiere el de PlayStation por cable"); lock (conectados) conectados.Reverse(); EsperarQue(v, () => ((System.Windows.Controls.RadioButton)lm.Children[0]).Content as string == "DualSense", "orden");
+                var onda = Haptica.Onda(60, 0.5, 0, 1000); Func<int, int> pico = c => Enumerable.Range(0, onda.Length / 8).Max(i => Math.Abs((int)BitConverter.ToInt16(onda, i * 8 + c * 2)));
+                Check(onda.Length == 384000 && pico(0) == 0 && pico(1) == 0 && Math.Abs(pico(2) - 16383) < 5 && pico(3) == 0, "la onda solo mueve el lado izquierdo, sin sonido");
+                onda = Haptica.Onda(170, 0, 0.5, 1000); Check(pico(0) + pico(1) + pico(2) == 0 && Math.Abs(pico(3) - 16383) < 5, "y solo el derecho");
+                Check(BitConverter.ToString(MandoSony.Vibracion(true, true, false)) == "02-03-00-00-A0" && BitConverter.ToString(MandoSony.Vibracion(true, false, true)) == "02-03-00-A0-00", "motores del DualSense");
+                Check(BitConverter.ToString(MandoSony.Vibracion(false, true, false)) == "05-01-00-00-00-A0" && BitConverter.ToString(MandoSony.Vibracion(false, false, true)) == "05-01-00-00-A0-00", "motores del DualShock 4");
+                Check(new InfoHid { Ruta = @"\\?\hid#{00001124-0000-1000-8000-00805F9B34FB}_vid&0002054c_pid&0ce6#b&1" }.PorBluetooth && !new InfoHid { Ruta = @"\\?\hid#vid_054c&pid_0ce6&mi_03#8&1" }.PorBluetooth, "distingue cable de Bluetooth");
+
                 // Centro
                 Boton(v, "mandoCentro"); EsperarAviso(v, Idioma.T("Calibrar el centro"), "explica la calibracion"); Foto(v, Path.Combine(dir, l + "mando-aviso.png")); if (ingles) SinEspanol(v, "aviso de calibracion");
                 Check(falso.Ordenes.Count == 0, "no envia nada antes de confirmar"); Boton(v, "avisoSi");
@@ -637,6 +673,8 @@ namespace ConsoleRepairToolkit
                 // Clon
                 falso.Clon = true; lock (conectados) conectados.RemoveAt(0); ds.Desconectar(); EsperarQue(v, () => Texto(v, "mandoL2") == "LT", "al desconectarlo pasa al siguiente mando");
                 Check(ds.Cerrado && Visible(v, "mandoXbox") && !Visible(v, "mandoCentro"), "Xbox: prueba y enlace oficial, sin calibracion propia");
+                foreach (var m in new[] { "mandoGrande", "mandoPequeno", "mandoAmbos" }) { Boton(v, m); Check(!Activo(v, "mandoGrande") && !Activo(v, "mandoAmbos"), "un motor a la vez"); EsperarQue(v, () => Activo(v, m), "termina " + m); }
+                Check(!Visible(v, "mandoLados") && string.Join(" ", xb.Motores) == "G- -- -P -- GP --", "Xbox: cada motor por separado: " + string.Join(" ", xb.Motores));
                 xb.Pon(new EstadoMando { Botones = Tecla.Norte | Tecla.Menu1 }, 0); v.Probador.Pintar(); Foto(v, Path.Combine(dir, l + "mando-xbox.png")); if (ingles) SinEspanol(v, "mando Xbox");
                 var clon = new MandoSimulado("DualShock 4", true) { Ds5 = false, Falso = new SonyFalso { Clon = true } };
                 lock (conectados) { conectados.Clear(); conectados.Add(new InfoMando { Id = "c", Nombre = "DualShock 4", Abrir = () => clon }); } EsperarQue(v, () => Activo(v, "mandoCentro"), "cambia de mando");
